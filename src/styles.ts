@@ -4,24 +4,14 @@ export const styles = css`
     display: block;
     color: var(--primary-text-color, #26352f);
     font-family: var(--paper-font-body1_-_font-family, inherit);
-    --coffee-surface: var(
-      --ha-card-background,
-      var(--card-background-color, #fff)
-    );
-    --coffee-muted: var(--secondary-text-color, #69756f);
     --coffee-accent: var(--primary-color, #967956);
-    --coffee-tile: color-mix(
-      in srgb,
-      var(--coffee-surface) 96%,
-      var(--primary-text-color, #26352f) 4%
-    );
   }
   * {
     box-sizing: border-box;
   }
   ha-card {
     display: block;
-    background: var(--coffee-surface);
+    background: var(--family-surface);
     border: 1px solid var(--divider-color, #0001);
     border-radius: var(--ha-card-border-radius, 24px);
     padding: var(--tile-padding-large);
@@ -51,24 +41,24 @@ export const styles = css`
     opacity: 0.48;
     cursor: default;
   }
+  button[aria-busy="true"]:disabled {
+    opacity: 1;
+    cursor: progress;
+  }
   button:focus-visible,
   input:focus-visible,
   summary:focus-visible {
     outline: 3px solid var(--coffee-accent);
     outline-offset: 3px;
   }
-  .icon {
+  .purchase ha-icon,
+  .history-head ha-icon,
+  .settings-option ha-icon {
     display: block;
-    width: 21px;
-    height: 21px;
-    flex: 0 0 21px;
-  }
-  ha-icon {
-    display: block;
-    width: 21px;
-    height: 21px;
-    flex: 0 0 21px;
-    --mdc-icon-size: 21px;
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+    --mdc-icon-size: 22px;
   }
   .brand {
     color: var(--coffee-accent);
@@ -80,13 +70,6 @@ export const styles = css`
   .tile-wrap {
     position: relative;
     min-width: 0;
-  }
-  .surface {
-    position: relative;
-    z-index: 1;
-    background: var(--coffee-tile);
-    border-radius: var(--tile-border-radius);
-    box-shadow: var(--tile-shadow-default);
   }
   .hero {
     padding: 23px 22px 20px;
@@ -100,25 +83,12 @@ export const styles = css`
   }
   .eyebrow {
     font-size: 12px;
-    color: var(--coffee-muted);
+    color: var(--family-muted);
     font-weight: 550;
     letter-spacing: 0.01em;
   }
   .price {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    border-radius: var(--chip-border-radius);
-    background: color-mix(
-      in srgb,
-      var(--primary-text-color, #26352f) 6%,
-      transparent
-    );
-    padding: 6px 10px;
-    font-size: 11px;
-    min-height: 44px;
     white-space: nowrap;
-    color: var(--coffee-muted);
   }
   .balance-row {
     display: flex;
@@ -134,7 +104,7 @@ export const styles = css`
   }
   .balance {
     display: block;
-    font-size: clamp(34px, 11cqw, 52px);
+    font-size: clamp(38px, 11cqw, 52px);
     line-height: 1.15;
     font-weight: 550;
     font-variant-numeric: tabular-nums;
@@ -142,7 +112,7 @@ export const styles = css`
     overflow-wrap: anywhere;
   }
   .allowance {
-    color: var(--coffee-muted);
+    color: var(--family-muted);
     font-size: 12px;
     line-height: 1.5;
     margin-top: 10px;
@@ -188,39 +158,13 @@ export const styles = css`
     font-size: 12px;
     padding-right: 4px;
   }
-  .purchase .icon {
-    margin-left: 4px;
-  }
   .toolbar {
     display: flex;
     gap: 8px;
     margin-top: 11px;
   }
   .tool {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    min-height: 44px;
-    border-radius: var(--chip-border-radius);
-    background: color-mix(
-      in srgb,
-      var(--primary-text-color, #26352f) 5%,
-      transparent
-    );
-    font-size: 12px;
-    font-weight: 550;
     flex: 1;
-    padding: 8px;
-  }
-  .tool .icon {
-    width: 17px;
-    height: 17px;
-    flex-basis: 17px;
-  }
-  .tool[aria-expanded="true"] {
-    background: color-mix(in srgb, var(--coffee-accent) 13%, transparent);
-    color: var(--coffee-accent);
   }
   .float-amount {
     position: absolute;
@@ -252,39 +196,7 @@ export const styles = css`
     animation: shine 0.9s ease-out;
   }
   .negative {
-    color: var(--status-warn-color);
-  }
-  .notice {
-    position: relative;
-    z-index: 1;
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.6;
-    padding: 11px 13px;
-    background: color-mix(
-      in srgb,
-      var(--status-warn-color) 10%,
-      var(--coffee-surface)
-    );
-    border-radius: var(--tile-border-radius);
-  }
-  .error {
-    color: var(--error-color, var(--status-alert-color));
-    background: color-mix(
-      in srgb,
-      var(--status-alert-color) 7%,
-      var(--coffee-surface)
-    );
-  }
-  .feedback {
-    font-size: 12px;
-    line-height: 1.55;
-    color: var(--coffee-muted);
-    padding: 0 7px;
-    margin: 0;
-  }
-  .feedback.success {
-    color: var(--status-success-color);
+    color: var(--family-warning);
   }
   h2 {
     font-size: 15px;
@@ -296,12 +208,12 @@ export const styles = css`
     display: grid;
     gap: 7px;
     font-size: 12px;
-    color: var(--coffee-muted);
+    color: var(--family-muted);
     margin-top: 14px;
   }
   .field input {
     border: 1px solid var(--divider-color, #0002);
-    background: var(--coffee-surface);
+    background: var(--family-surface);
     color: var(--primary-text-color, #26352f);
     width: 100%;
     min-height: 48px;
@@ -318,30 +230,19 @@ export const styles = css`
     gap: 7px;
     margin-top: 10px;
   }
-  .presets button {
+  .presets > .family-action {
     flex: 1;
-    min-height: 44px;
-    border-radius: var(--chip-border-radius);
-    background: color-mix(
-      in srgb,
-      var(--primary-text-color, #26352f) 5%,
-      transparent
-    );
-    font-size: 12px;
-  }
-  .form-submit {
-    margin-top: 16px;
   }
   .form-error {
     margin: 10px 0 0;
-    color: var(--status-alert-color);
+    color: var(--family-error);
     font-size: 12px;
     line-height: 1.5;
   }
   .hint {
     font-size: 12px;
     line-height: 1.55;
-    color: var(--coffee-muted);
+    color: var(--family-muted);
     margin: 0;
   }
   .history-heading {
@@ -374,7 +275,7 @@ export const styles = css`
   }
   .count {
     font-size: 11px;
-    color: var(--coffee-muted);
+    color: var(--family-muted);
   }
   .history {
     padding: 0 15px;
@@ -403,19 +304,16 @@ export const styles = css`
       transparent
     );
     border-radius: 50%;
-    color: var(--coffee-muted);
+    color: var(--family-muted);
   }
-  .entry-icon .icon {
-    width: 17px;
-    height: 17px;
+  .entry-icon ha-icon {
+    width: 18px;
+    height: 18px;
+    --mdc-icon-size: 18px;
   }
   .entry-icon.credit {
-    color: var(--status-success-color);
-    background: color-mix(
-      in srgb,
-      var(--status-success-color) 10%,
-      transparent
-    );
+    color: var(--family-success);
+    background: color-mix(in srgb, var(--family-success) 10%, transparent);
   }
   .entry-copy {
     min-width: 0;
@@ -427,15 +325,15 @@ export const styles = css`
     line-height: 1.45;
   }
   .entry-meta {
-    font-size: 10px;
-    color: var(--coffee-muted);
+    font-size: 11px;
+    color: var(--family-muted);
     margin-top: 4px;
     line-height: 1.5;
     overflow-wrap: anywhere;
   }
   .entry-note {
     font-size: 11px;
-    color: var(--coffee-muted);
+    color: var(--family-muted);
     line-height: 1.4;
     margin-top: 3px;
     overflow-wrap: anywhere;
@@ -448,30 +346,13 @@ export const styles = css`
     font-variant-numeric: tabular-nums;
   }
   .entry-value.credit {
-    color: var(--status-success-color);
+    color: var(--family-success);
   }
   .entry-balance {
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 400;
     margin-top: 4px;
-    color: var(--coffee-muted);
-  }
-  .text-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-height: 44px;
-    padding: 8px 10px;
-    color: var(--coffee-accent);
-    background: transparent;
-    border-radius: 10px;
-    font-size: 12px;
-  }
-  .text-button .icon {
-    width: 16px;
-    height: 16px;
-    flex-basis: 16px;
+    color: var(--family-muted);
   }
   .history-actions {
     display: flex;
@@ -481,41 +362,11 @@ export const styles = css`
     padding: 0 2px;
   }
   .empty {
-    padding: 26px 10px;
+    padding: 18px 10px;
+  }
+  .empty .family-async-state {
+    justify-content: center;
     text-align: center;
-    font-size: 12px;
-    color: var(--coffee-muted);
-    line-height: 1.7;
-  }
-  .empty strong {
-    display: block;
-    color: var(--primary-text-color, #26352f);
-    font-weight: 550;
-  }
-  .undo-confirm {
-    padding: 13px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    align-items: center;
-  }
-  .undo-confirm .hint {
-    flex: 1 1 100%;
-  }
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
-  .retry-actions {
-    display: flex;
-    gap: 8px;
   }
   .settings-options {
     display: grid;
@@ -536,15 +387,15 @@ export const styles = css`
   }
   .settings-option small {
     display: block;
-    color: var(--coffee-muted);
+    color: var(--family-muted);
     font-size: 11px;
     margin-top: 4px;
   }
   .settings-option ha-icon {
-    color: var(--coffee-muted);
+    color: var(--family-muted);
   }
   .danger-option {
-    color: var(--error-color, var(--status-alert-color));
+    color: var(--family-error);
   }
   .reset-dialog .family-dialog-body p {
     font-size: 13px;
@@ -556,14 +407,14 @@ export const styles = css`
     flex-wrap: wrap;
     gap: 20px;
     padding: 14px;
-    background: var(--coffee-tile);
+    background: var(--family-tile);
     border-radius: 12px;
     margin: 14px 0;
   }
   .reset-summary span {
     flex: 1;
     font-size: 11px;
-    color: var(--coffee-muted);
+    color: var(--family-muted);
   }
   .reset-summary strong {
     display: block;
@@ -630,10 +481,6 @@ export const styles = css`
     }
     .hero-top {
       gap: 6px;
-    }
-    .price {
-      padding: 6px 8px;
-      font-size: 10px;
     }
     .history {
       padding: 0 12px;

@@ -36,18 +36,6 @@ export function parseAmount(value: string, positive = false): string | null {
   if (!Number.isSafeInteger(minor) || (positive && minor <= 0)) return null;
   return `${minor < 0 ? "-" : ""}${Math.floor(Math.abs(minor) / 100)}.${String(Math.abs(minor) % 100).padStart(2, "0")}`;
 }
-export function money(minor: number, currency: string, locale = "en"): string {
-  try {
-    return new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(minor / 100);
-  } catch {
-    return `${(minor / 100).toFixed(2)} ${currency}`;
-  }
-}
 export function decimal(minor: number): string {
   return (minor / 100).toFixed(2);
 }

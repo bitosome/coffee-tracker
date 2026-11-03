@@ -57,12 +57,12 @@ export const cupArt = () =>
       cy="56"
       rx="35.5"
       ry="7"
-      fill="var(--coffee-surface)"
+      fill="var(--family-surface)"
       opacity=".75"
     />
     <path
       d="M56 74v16c0 10 3 17 9 21"
-      stroke="var(--coffee-surface)"
+      stroke="var(--family-surface)"
       opacity=".4"
       stroke-width="4"
       stroke-linecap="round"

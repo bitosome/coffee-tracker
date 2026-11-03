@@ -49,6 +49,10 @@ async function click(card, action) {
   q(card, `[data-action="${action}"]`).click();
   await settle(card);
 }
+async function press(card, selector) {
+  q(card, selector).click();
+  await settle(card);
+}
 async function input(card, value) {
   const input = q(card, "[data-amount]");
   input.value = value;
@@ -285,7 +289,7 @@ test("unknown action outcome shows safe retry, no false success, and reuses requ
   assert.match(content(card), /not confirmed/);
   assert.equal(q(card, '[data-action="buy"]').disabled, true);
   const id = mutations(pool)[0].data.request_id;
-  await click(card, "retry");
+  await press(card, ".coffee-retry");
   assert.equal(mutations(pool)[1].data.request_id, id);
   assert.equal(q(card, "[data-balance]").textContent, "€23.00");
   assert.ok(q(card, ".celebrate"));
@@ -305,8 +309,8 @@ test("lost acknowledgment after committed purchase retries without charging twic
   card.hass = { ...pool.hass(), callService: wrapped };
   await click(card, "buy");
   assert.equal(q(card, "[data-balance]").textContent, "€23.00");
-  assert.ok(q(card, '[data-action="retry"]'));
-  await click(card, "retry");
+  assert.ok(q(card, ".coffee-retry"));
+  await press(card, ".coffee-retry");
   assert.equal(q(card, "[data-balance]").textContent, "€23.00");
   assert.equal(
     pool.history().filter((item) => item.kind === "buy_coffee").length,
@@ -328,7 +332,7 @@ test("declared validation rejection keeps editing available and does not offer d
     },
   };
   await click(card, "buy");
-  assert.equal(q(card, '[data-action="retry"]'), null);
+  assert.equal(q(card, ".coffee-retry"), null);
   assert.equal(q(card, '[data-action="buy"]').disabled, false);
   assert.match(content(card), /action was declined/);
   assert.equal(q(card, ".celebrate"), null);
@@ -348,7 +352,7 @@ test("permission rejection does not claim an uncertain payment", async () => {
   };
   await click(card, "buy");
   assert.match(content(card), /permission/);
-  assert.equal(q(card, '[data-action="retry"]'), null);
+  assert.equal(q(card, ".coffee-retry"), null);
 });
 test("history failure has its own retry and never disables the coffee button", async () => {
   const { card, pool } = await fixture();
@@ -485,9 +489,10 @@ test("header uses a bounded canonical settings icon and omits the shared-pool su
     .styles.flat(Infinity)
     .map((s) => s.cssText)
     .join("");
-  assert.match(css, /ha-icon\s*\{[^}]*width:\s*21px/);
-  assert.match(css, /ha-icon\s*\{[^}]*height:\s*21px/);
-  assert.match(css, /--mdc-icon-size:\s*21px/);
+  assert.match(css, /\.family-icon-button ha-icon\s*\{[^}]*width:\s*22px/);
+  assert.match(css, /\.family-icon-button ha-icon\s*\{[^}]*height:\s*22px/);
+  assert.doesNotMatch(css, /(^|\})\s*ha-icon\s*\{/);
+  assert.doesNotMatch(css, /\.icon\s*\{/);
 });
 
 async function openReset(card) {
@@ -660,8 +665,8 @@ test("unconfirmed reset can only retry inside the modal with the original reques
   await settle(card);
   assert.equal(q(card, "dialog"), null);
   assert.equal(q(card, '[data-action="buy"]').disabled, true);
-  assert.match(q(card, '[data-action="retry"]').textContent, /Review reset/);
-  await click(card, "retry");
+  assert.match(q(card, ".coffee-retry").textContent, /Review reset/);
+  await press(card, ".coffee-retry");
   assert.equal(mutations(pool).length, 1);
   assert.equal(q(card, "dialog").open, true);
   await click(card, "confirm-reset");
@@ -716,7 +721,7 @@ test("server-declared reset rejection keeps its modal open without a transport r
   assert.doesNotMatch(q(card, "dialog").textContent, /not confirmed/);
   assert.equal(pool.history().length, 9);
   await click(card, "cancel-reset");
-  assert.equal(q(card, '[data-action="retry"]'), null);
+  assert.equal(q(card, ".coffee-retry"), null);
   assert.equal(q(card, '[data-action="buy"]').disabled, false);
 });
 
@@ -990,4 +995,211 @@ test("modal launchers expose dialog semantics while activity remains a disclosur
   await click(card, "activity");
   assert.equal(q(card, '[data-action="undo"]').getAttribute("aria-haspopup"), "dialog");
   assert.equal(mutations(pool).length, 0);
+});
+
+function deferService(card, pool, service) {
+  const original = pool.hass().callService;
+  const control = {};
+  card.hass = {
+    ...pool.hass(),
+    callService: (domain, name, data) =>
+      name === service
+        ? new Promise((resolve) => {
+            control.resolve = () => original(domain, name, data).then(resolve);
+          })
+        : original(domain, name, data),
+  };
+  return control;
+}
+
+test("pending ledger writes show the shared busy indicator with a readable label", async () => {
+  const { card, pool } = await fixture();
+  const purchase = deferService(card, pool, "buy_coffee");
+  q(card, '[data-action="buy"]').click();
+  await card.updateComplete;
+  const buy = q(card, '[data-action="buy"]');
+  assert.equal(buy.getAttribute("aria-busy"), "true");
+  assert.ok(buy.querySelector(".family-pending-indicator"));
+  assert.match(buy.textContent, /Recording…/);
+  purchase.resolve();
+  await settle(card);
+  assert.equal(buy.getAttribute("aria-busy"), "false");
+  assert.equal(buy.querySelector(".family-pending-indicator"), null);
+  await click(card, "add");
+  await input(card, "5");
+  const save = deferService(card, pool, "add_funds");
+  await submit(card);
+  const submitButton = q(card, ".form-submit");
+  assert.equal(submitButton.getAttribute("aria-busy"), "true");
+  assert.ok(submitButton.querySelector(".family-pending-indicator"));
+  assert.match(submitButton.textContent, /Saving…/);
+  save.resolve();
+  await settle(card);
+  await openReset(card);
+  const reset = deferService(card, pool, "reset_ledger");
+  q(card, '[data-action="confirm-reset"]').click();
+  await card.updateComplete;
+  const confirm = q(card, '[data-action="confirm-reset"]');
+  assert.equal(confirm.getAttribute("aria-busy"), "true");
+  assert.ok(confirm.querySelector(".family-pending-indicator"));
+  reset.resolve();
+  await settle(card);
+});
+
+test("two-button confirmations use the equal footer; an uncertain reset keeps one Retry", async () => {
+  const { card } = await fixture({ failOnce: true });
+  await openReset(card);
+  assert.ok(q(card, ".family-dialog-footer.equal"));
+  assert.equal(
+    card.shadowRoot.activeElement,
+    q(card, '[data-action="cancel-reset"]'),
+  );
+  await click(card, "confirm-reset");
+  assert.equal(q(card, ".family-dialog-footer.equal"), null);
+  assert.equal(q(card, ".family-dialog-footer").children.length, 1);
+  closeFlow(card);
+  await settle(card);
+  const fresh = await fixture();
+  await click(fresh.card, "activity");
+  await click(fresh.card, "undo");
+  assert.ok(q(fresh.card, ".family-dialog-footer.equal"));
+  assert.equal(
+    fresh.card.shadowRoot.activeElement.textContent.trim(),
+    "Keep it",
+  );
+});
+
+test("form dialogs submit from a primary footer action linked to the form", async () => {
+  const { card, pool } = await fixture();
+  await click(card, "add");
+  const form = q(card, "form");
+  const button = q(card, "dialog footer .form-submit");
+  assert.equal(form.querySelector('[type="submit"]'), null);
+  assert.equal(button.getAttribute("type"), "submit");
+  assert.equal(button.getAttribute("form"), form.id);
+  assert.ok(button.classList.contains("family-action"));
+  assert.ok(button.classList.contains("primary"));
+  await input(card, "4");
+  await submit(card);
+  assert.equal(mutations(pool)[0].name, "add_funds");
+});
+
+test("card notices use shared tones with severity icons and quiet recovery", async () => {
+  const offline = await fixture({ hass: { connected: false } });
+  assert.ok(q(offline.card, '.family-notice[data-tone="unavailable"]'));
+  assert.equal(q(offline.card, ".notice"), null);
+  offline.card.remove();
+  const low = await fixture({ balance: 75 });
+  assert.match(
+    q(low.card, '.family-notice[data-tone="warning"]').textContent,
+    /top-up/,
+  );
+  assert.ok(q(low.card, '.family-notice[data-tone="warning"] .family-notice-icon'));
+  low.card.remove();
+  const { card } = await fixture({ failOnce: true });
+  await click(card, "buy");
+  const error = q(card, '.family-notice[data-tone="error"]');
+  assert.equal(error.getAttribute("role"), "alert");
+  assert.ok(error.querySelector(".coffee-retry.family-action"));
+  const dismiss = error.querySelector(".coffee-dismiss");
+  assert.ok(dismiss.classList.contains("quiet"));
+  await press(card, ".coffee-dismiss");
+  assert.equal(q(card, '.family-notice[data-tone="error"]'), null);
+  assert.equal(q(card, '[data-action="buy"]').disabled, false);
+});
+
+test("confirmed success feedback is brief while the balance stays updated", async () => {
+  const { card } = await fixture();
+  card.feedbackDuration = 20;
+  await click(card, "buy");
+  assert.match(
+    q(card, '.family-notice[data-tone="success"]').textContent,
+    /Coffee recorded/,
+  );
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  await card.updateComplete;
+  assert.equal(q(card, '.family-notice[data-tone="success"]'), null);
+  assert.equal(q(card, "[data-balance]").textContent, "€23.00");
+});
+
+test("a failed history load replaces the empty story with an error and retry", async () => {
+  const { card, pool } = await fixture({ empty: true });
+  const original = pool.hass().callService;
+  card.hass = {
+    ...pool.hass(),
+    callService: async () => {
+      throw new Error("History offline");
+    },
+  };
+  await click(card, "activity");
+  await card.loadHistory();
+  await settle(card);
+  assert.doesNotMatch(content(card), /coffee story starts here/);
+  const error = q(card, '.family-notice[data-tone="error"]');
+  assert.match(error.textContent, /History could not be loaded/);
+  const retry = [...error.querySelectorAll("button")].find((button) =>
+    /Try again/.test(button.textContent),
+  );
+  card.hass = { ...pool.hass(), callService: original };
+  retry.click();
+  await settle(card);
+  assert.equal(q(card, '.family-notice[data-tone="error"]'), null);
+  assert.match(content(card), /coffee story starts here/);
+});
+
+test("currency and activity times follow the Home Assistant profile", async () => {
+  const hass = {
+    locale: {
+      language: "en",
+      number_format: "decimal_comma",
+      time_format: "24",
+      time_zone: "server",
+    },
+    config: { time_zone: "UTC" },
+  };
+  const { card } = await fixture({ hass });
+  const euro = (value) =>
+    new Intl.NumberFormat("de", {
+      style: "currency",
+      currency: "EUR",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(value);
+  assert.equal(q(card, "[data-balance]").textContent, euro(24.5));
+  assert.match(q(card, '[data-action="price"]').textContent, /1,50/);
+  await click(card, "activity");
+  const time = q(card, ".entry time");
+  assert.equal(
+    time.textContent,
+    new Intl.DateTimeFormat("en", {
+      day: "numeric",
+      month: "short",
+      hour: "numeric",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZone: "UTC",
+    }).format(new Date(time.getAttribute("datetime"))),
+  );
+});
+
+test("card styles use family status aliases, surfaces and readable metadata sizes", async () => {
+  const sheets = customElements
+    .get("coffee-tracker-card")
+    .styles.flat(Infinity)
+    .map((style) => style.cssText);
+  const own = sheets.find((css) => css.includes(".purchase"));
+  assert.doesNotMatch(
+    own,
+    /--status-|--success-color|--warning-color|--error-color/,
+  );
+  assert.doesNotMatch(own, /--coffee-(surface|tile|muted)|\.text-button|\.notice/);
+  assert.doesNotMatch(own, /font-size:\s*10px/);
+  assert.match(own, /--family-success/);
+  assert.match(own, /--family-error/);
+  assert.match(own, /clamp\(38px/);
+  assert.ok(sheets.some((css) => css.includes("--family-warning:")));
+  const { card } = await fixture();
+  assert.ok(q(card, ".hero").classList.contains("family-surface"));
+  assert.ok(q(card, '[data-action="price"]').classList.contains("family-chip"));
+  assert.ok(q(card, '[data-action="add"]').classList.contains("family-action"));
 });

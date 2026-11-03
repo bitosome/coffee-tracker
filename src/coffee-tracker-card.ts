@@ -8,7 +8,11 @@ import {
   renderFamilyDialog,
   componentStyles,
   actionPill,
+  asyncState,
+  formatHassCurrency,
+  formatHassDateTime,
   notice,
+  pendingIndicator,
 } from "./shared/card-primitives";
 import { buildGlow, glowStyles } from "./shared/glow";
 import { styles } from "./styles";
@@ -18,7 +22,6 @@ import {
   decimal,
   isPool,
   isRejectedAction,
-  money,
   parseAmount,
   poolFrom,
   requestId,
@@ -147,6 +150,9 @@ export class CoffeeTrackerCard extends LitElement {
   private historyGeneration = 0;
   private observed = "";
   private animationTimer?: ReturnType<typeof setTimeout>;
+  private feedbackTimer?: ReturnType<typeof setTimeout>;
+  /** Confirmed results are brief; the updated balance and activity remain. */
+  private feedbackDuration = 6000;
   setConfig(config: CardConfig) {
     if (
       !config ||
@@ -174,6 +180,7 @@ export class CoffeeTrackerCard extends LitElement {
       this.failed = null;
       this.error = "";
       this.feedback = "";
+      clearTimeout(this.feedbackTimer);
       this.observed = "";
     }
     this.config = { ...config };
@@ -208,11 +215,8 @@ export class CoffeeTrackerCard extends LitElement {
         .supports_reset === true
     );
   }
-  private get locale() {
-    return this.hass?.locale?.language || this.hass?.language || "en";
-  }
-  private currency(minor: number) {
-    return money(minor, this.pool?.currency || "EUR", this.locale);
+  private currency(minor: number, currency = this.pool?.currency || "EUR") {
+    return formatHassCurrency(this.hass, minor / 100, { currency, digits: 2 });
   }
   protected updated(_changed: PropertyValues) {
     const key = `${this.config?.entity}:${this.pool?.revision}:${this.online}`;
@@ -234,7 +238,9 @@ export class CoffeeTrackerCard extends LitElement {
     this.undoConfirm = false;
     this.historyGeneration++;
     clearTimeout(this.animationTimer);
+    clearTimeout(this.feedbackTimer);
     this.celebrating = false;
+    this.feedback = "";
   }
   private async loadHistory(append = false) {
     const hass = this.hass,
@@ -304,7 +310,7 @@ export class CoffeeTrackerCard extends LitElement {
     else
       this.flow.open(
         "reset",
-        this.renderRoot.querySelector<HTMLElement>('[data-action="retry"]') ??
+        this.renderRoot.querySelector<HTMLElement>(".coffee-retry") ??
           undefined,
       );
   }
@@ -345,7 +351,7 @@ export class CoffeeTrackerCard extends LitElement {
       <div class="reset-summary">
         <span
           >Current balance<strong
-            >${money(this.resetSnapshot.balance, this.resetSnapshot.currency, this.locale)}</strong
+            >${this.currency(this.resetSnapshot.balance, this.resetSnapshot.currency)}</strong
           ></span
         >
         <span
@@ -354,15 +360,22 @@ export class CoffeeTrackerCard extends LitElement {
       </div>
       <p class="hint">
         Cup price
-        (${money(this.resetSnapshot.price, this.resetSnapshot.currency, this.locale)})
+        (${this.currency(this.resetSnapshot.price, this.resetSnapshot.currency)})
         and currency (${this.resetSnapshot.currency}) stay the same.
       </p>
       ${
         this.error
-          ? html`<div class="notice error" role="alert">
-              ${this.error}
-              ${uncertain ? html`<p class="hint">The reset was not confirmed. Retry the same request safely, or close and check the balance and activity. A retry will not delete any activity recorded after a completed reset.</p>` : nothing}
-            </div>`
+          ? notice({
+              tone: "error",
+              message: this.error,
+              body: uncertain
+                ? html`<p class="hint">
+                    The reset was not confirmed. Retry the same request safely,
+                    or close and check the balance and activity. A retry will
+                    not delete any activity recorded after a completed reset.
+                  </p>`
+                : undefined,
+            })
           : nothing
       }
       ${
@@ -372,7 +385,7 @@ export class CoffeeTrackerCard extends LitElement {
                 latest balance before resetting.
               </p>
               <button
-                class="text-button"
+                class="family-action quiet"
                 data-action="review-reset"
                 ?disabled=${this.pending || !this.online}
                 @click=${() => {
@@ -408,10 +421,11 @@ export class CoffeeTrackerCard extends LitElement {
       <button
         class="reset-confirm family-action destructive"
         data-action="confirm-reset"
+        aria-busy=${this.pending ? "true" : "false"}
         ?disabled=${this.pending || !this.online || !this.supportsReset || stale}
         @click=${this.confirmReset}
       >
-        ${this.pending ? "Resetting…" : uncertain ? "Retry reset" : "Reset ledger"}
+        ${this.pending ? html`${pendingIndicator()}Resetting…` : uncertain ? "Retry reset" : "Reset ledger"}
       </button>
     `;
   }
@@ -442,6 +456,7 @@ export class CoffeeTrackerCard extends LitElement {
     this.pendingAction = request.name;
     this.error = "";
     this.feedback = "";
+    clearTimeout(this.feedbackTimer);
     try {
       const receipt = await service<Receipt>(
         this.hass,
@@ -462,6 +477,9 @@ export class CoffeeTrackerCard extends LitElement {
       this.failed = null;
       if (this.flow.isCurrent(flowGeneration)) this.flow.forceClose();
       this.feedback = request.label;
+      this.feedbackTimer = setTimeout(() => {
+        this.feedback = "";
+      }, this.feedbackDuration);
       if (request.name === "reset_ledger") {
         if (!this.resetOpen) this.resetSnapshot = null;
         this.history = [];
@@ -547,14 +565,7 @@ export class CoffeeTrackerCard extends LitElement {
     }
   }
   private date(timestamp: string) {
-    const date = new Date(timestamp);
-    if (!Number.isFinite(date.getTime())) return timestamp;
-    return new Intl.DateTimeFormat(this.locale, {
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(date);
+    return formatHassDateTime(this.hass, timestamp, { year: false });
   }
   private entry(item: HistoryItem) {
     const credit = item.amount_minor > 0;
@@ -594,7 +605,7 @@ export class CoffeeTrackerCard extends LitElement {
       <p class="hint">
         ${this.mode === "add" ? "Record a contribution to the shared coffee pool." : this.mode === "balance" ? "Set the correct total. The adjustment stays in the history." : "Applies to everyone. Previous coffees keep their original price."}
       </p>
-      <form @submit=${this.submit}>
+      <form id="coffee-edit-form" @submit=${this.submit}>
         <label class="field"
           >${this.mode === "balance" ? "New balance" : "Amount"}
           (${this.pool?.currency})<input
@@ -649,7 +660,7 @@ export class CoffeeTrackerCard extends LitElement {
                 </p>
                 <button
                   type="button"
-                  class="text-button"
+                  class="family-action quiet"
                   @click=${() => {
                     this.formRevision = this.pool!.revision;
                     this.amount = decimal(
@@ -666,15 +677,23 @@ export class CoffeeTrackerCard extends LitElement {
                   Use latest value
                 </button>`
             : nothing
-        }${this.formError ? html`<p class="form-error" role="alert">${this.formError}</p>` : nothing}<button
-          type="submit"
-          class="purchase form-submit"
-          ?disabled=${this.pending || !!this.failed || stale || !this.online}
-        >
-          ${this.pending ? "Saving…" : this.mode === "add" ? "Add money" : this.mode === "balance" ? "Save balance" : "Save cup price"}
-        </button>
+        }${this.formError ? html`<p class="form-error" role="alert">${this.formError}</p>` : nothing}
       </form>
     </section>`;
+  }
+  private editFooter() {
+    if (!this.mode) return nothing;
+    const stale =
+      this.mode !== "add" && this.pool?.revision !== this.formRevision;
+    return html`<button
+      type="submit"
+      form="coffee-edit-form"
+      class="family-action primary form-submit"
+      aria-busy=${this.pending ? "true" : "false"}
+      ?disabled=${this.pending || !!this.failed || stale || !this.online}
+    >
+      ${this.pending ? html`${pendingIndicator()}Saving…` : this.mode === "add" ? "Add money" : this.mode === "balance" ? "Save balance" : "Save cup price"}
+    </button>`;
   }
   private settingsContent() {
     if (!this.pool) return nothing;
@@ -751,6 +770,7 @@ export class CoffeeTrackerCard extends LitElement {
               "Waiting for Home Assistant to confirm. Closing this view will not cancel the request.",
           })
         : nothing;
+    const uncertainReset = this.failed?.name === "reset_ledger";
     const formTitle =
       route === "add"
         ? "Add money"
@@ -768,6 +788,11 @@ export class CoffeeTrackerCard extends LitElement {
               : formTitle,
       className: `${route}-dialog`,
       ariaDescribedBy: route === "reset" ? "reset-description" : undefined,
+      // Uncertain reset shows only Retry; two-button confirmations stay balanced.
+      footerLayout:
+        route === "undo" || (route === "reset" && !uncertainReset)
+          ? "equal"
+          : undefined,
       content:
         route === "reset"
           ? this.resetContent(title)
@@ -795,6 +820,7 @@ export class CoffeeTrackerCard extends LitElement {
                 <button
                   class="family-action destructive"
                   data-action="confirm-undo"
+                  aria-busy=${this.pending ? "true" : "false"}
                   ?disabled=${this.pending || !!this.failed || !this.online || !this.undoSnapshot}
                   @click=${() => {
                     const value = this.undoSnapshot;
@@ -809,9 +835,11 @@ export class CoffeeTrackerCard extends LitElement {
                       );
                   }}
                 >
-                  Undo action
+                  ${this.pending ? html`${pendingIndicator()}Undoing…` : "Undo action"}
                 </button>`
-            : undefined,
+            : route === "settings"
+              ? undefined
+              : this.editFooter(),
     });
   }
   protected render() {
@@ -854,21 +882,29 @@ export class CoffeeTrackerCard extends LitElement {
           </header>
           ${
             !pool
-              ? html`<div class="notice" role="status">
-                  ${this.hass?.states[this.config.entity] ? "The coffee pool is unavailable. Controls will return when the integration reconnects." : "Select a Coffee Tracker balance sensor in the card settings."}
-                </div>`
+              ? this.hass?.states[this.config.entity]
+                ? notice({
+                    tone: "unavailable",
+                    message:
+                      "The coffee pool is unavailable. Controls will return when the integration reconnects.",
+                  })
+                : notice({
+                    message:
+                      "Select a Coffee Tracker balance sensor in the card settings.",
+                  })
               : html`<div class="tile-wrap">
                     <div class="glow-under" style=${glow.style}>
                       ${glow.overlay}
                     </div>
                     <section
-                      class="surface hero"
+                      class="family-surface hero"
                       aria-label="Coffee pool balance"
                     >
                       <div class="hero-top">
                         <span class="eyebrow">Available balance</span
                         ><button
-                          class="price"
+                          class="family-chip price"
+                          data-tone="neutral"
                           data-action="price"
                           aria-haspopup="dialog"
                           aria-label=${`Change price per cup, currently ${this.currency(pool.price)}`}
@@ -898,10 +934,11 @@ export class CoffeeTrackerCard extends LitElement {
                       <button
                         class="purchase ${this.celebrating ? "celebrate" : ""}"
                         data-action="buy"
+                        aria-busy=${this.pending && !this.mode ? "true" : "false"}
                         ?disabled=${blocked}
                         @click=${this.buy}
                       >
-                        ${icon(this.celebrating ? "check" : "coffee")}<span
+                        ${this.pending && !this.mode ? pendingIndicator() : icon(this.celebrating ? "check" : "coffee")}<span
                           >${this.pending && !this.mode ? (this.pendingAction === "buy_coffee" ? "Recording…" : "Saving…") : this.celebrating ? "Enjoy your coffee" : "Coffee purchased"}</span
                         ><span class="amount"
                           >−${this.currency(pool.price)}</span
@@ -909,7 +946,7 @@ export class CoffeeTrackerCard extends LitElement {
                       </button>
                       <div class="toolbar">
                         <button
-                          class="tool"
+                          class="family-action tool"
                           data-action="add"
                           aria-haspopup="dialog"
                           ?disabled=${blocked}
@@ -917,7 +954,7 @@ export class CoffeeTrackerCard extends LitElement {
                         >
                           ${icon("plus")} Add money</button
                         ><button
-                          class="tool"
+                          class="family-action tool"
                           data-action="balance"
                           aria-haspopup="dialog"
                           ?disabled=${blocked}
@@ -928,49 +965,53 @@ export class CoffeeTrackerCard extends LitElement {
                       </div>
                     </section>
                   </div>
-                  ${this.pending && this.pendingAction === "reset_ledger" && !this.resetOpen ? html`<p class="notice" role="status">Resetting ledger… Waiting for Home Assistant to confirm.</p>` : nothing}${!this.online ? html`<p class="notice" role="status">Home Assistant is disconnected. Reconnect to record a coffee.</p>` : nothing}${pool.balance < pool.price && pool.balance >= 0 ? html`<p class="notice">Time for a top-up. You can still record a coffee; the balance will go below zero.</p>` : nothing}${
+                  ${this.pending && this.pendingAction === "reset_ledger" && !this.resetOpen ? notice({ message: "Resetting ledger… Waiting for Home Assistant to confirm." }) : nothing}${!this.online ? notice({ tone: "unavailable", message: "Home Assistant is disconnected. Reconnect to record a coffee." }) : nothing}${pool.balance < pool.price && pool.balance >= 0 ? notice({ tone: "warning", message: "Time for a top-up. You can still record a coffee; the balance will go below zero." }) : nothing}${
                     this.error && !this.resetOpen
-                      ? html`<div class="notice error" role="alert">
-                          ${this.error}
-                          <div class="hint">
-                            ${this.failed ? "The action was not confirmed. Retry safely with the same request, or check the history before dismissing." : "This action was declined. Review the current values and try again."}
-                          </div>
-                          <div class="retry-actions">
-                            ${
-                              this.failed
-                                ? html`<button
-                                    class="text-button"
-                                    data-action="retry"
-                                    ?disabled=${this.pending || !this.online}
-                                    @click=${() => {
-                                      if (this.failed?.name === "reset_ledger")
-                                        void this.openReset();
-                                      else if (this.failed)
-                                        void this.mutate(
-                                          this.failed.name,
-                                          this.failed.data,
-                                          this.failed.label,
-                                          this.failed,
-                                        );
-                                    }}
-                                  >
-                                    ${this.failed.name === "reset_ledger" ? "Review reset" : "Retry"}
-                                  </button>`
-                                : nothing
-                            }<button
-                              class="text-button"
-                              data-action="dismiss"
-                              ?disabled=${this.pending}
-                              @click=${() => {
+                      ? notice({
+                          tone: "error",
+                          message: this.error,
+                          body: html`<span class="hint"
+                            >${this.failed ? "The action was not confirmed. Retry safely with the same request, or check the history before dismissing." : "This action was declined. Review the current values and try again."}</span
+                          >`,
+                          action: this.failed
+                            ? {
+                                label:
+                                  this.failed.name === "reset_ledger"
+                                    ? "Review reset"
+                                    : "Retry",
+                                className: "coffee-retry",
+                                hasPopup:
+                                  this.failed.name === "reset_ledger"
+                                    ? "dialog"
+                                    : undefined,
+                                disabled: this.pending || !this.online,
+                                onClick: () => {
+                                  if (this.failed?.name === "reset_ledger")
+                                    void this.openReset();
+                                  else if (this.failed)
+                                    void this.mutate(
+                                      this.failed.name,
+                                      this.failed.data,
+                                      this.failed.label,
+                                      this.failed,
+                                    );
+                                },
+                              }
+                            : undefined,
+                          actions: [
+                            {
+                              label: "Dismiss",
+                              emphasis: "quiet",
+                              className: "coffee-dismiss",
+                              disabled: this.pending,
+                              onClick: () => {
                                 this.failed = null;
                                 this.error = "";
                                 void this.loadHistory();
-                              }}
-                            >
-                              Dismiss
-                            </button>
-                          </div>
-                        </div>`
+                              },
+                            },
+                          ],
+                        })
                       : nothing
                   }${this.feedback ? notice({ message: this.feedback, tone: "success" }) : nothing}
                   <h2 class="history-heading">
@@ -998,19 +1039,34 @@ export class CoffeeTrackerCard extends LitElement {
                   <div id="coffee-activity" ?hidden=${!this.activityExpanded}>
                     ${
                       this.activityExpanded
-                        ? html`<section
-                              class="surface history"
-                              aria-label="Coffee pool history"
-                              aria-busy=${this.historyLoading}
-                            >
-                              ${this.history.length ? this.history.map((item) => this.entry(item)) : html`<div class="empty">${this.historyLoading ? "Loading activity…" : html`<strong>Your coffee story starts here.</strong>Add a contribution, then record your first coffee.`}</div>`}
-                            </section>
-                            ${this.historyError ? html`<p class="feedback" role="status">History could not be loaded. ${this.historyError}<button class="text-button" ?disabled=${this.historyLoading || !this.online} @click=${() => this.loadHistory()}>Try again</button></p>` : nothing}
+                        ? html`${
+                              this.history.length || !this.historyError
+                                ? html`<section
+                                    class="family-surface history"
+                                    aria-label="Coffee pool history"
+                                    aria-busy=${this.historyLoading}
+                                  >
+                                    ${this.history.length ? this.history.map((item) => this.entry(item)) : html`<div class="empty">${asyncState(this.historyLoading ? { state: "loading", message: "Loading activity…" } : { state: "empty", message: "Your coffee story starts here. Add a contribution, then record your first coffee." })}</div>`}
+                                  </section>`
+                                : nothing
+                            }
+                            ${
+                              this.historyError
+                                ? asyncState({
+                                    state: "error",
+                                    message: `History could not be loaded. ${this.historyError}`,
+                                    retrying: this.historyLoading,
+                                    onRetry: () => {
+                                      if (this.online) void this.loadHistory();
+                                    },
+                                  })
+                                : nothing
+                            }
                             <div class="history-actions">
                               ${
                                 latest
                                   ? html`<button
-                                      class="text-button"
+                                      class="family-action quiet"
                                       data-action="undo"
                                       aria-haspopup="dialog"
                                       ?disabled=${blocked || this.historyLoading}
@@ -1031,7 +1087,7 @@ export class CoffeeTrackerCard extends LitElement {
                                       ${icon("undo")} Undo last action
                                     </button>`
                                   : html`<span></span>`
-                              }${this.hasMore ? html`<button class="text-button" data-action="more" ?disabled=${this.historyLoading || !this.online} @click=${() => this.loadHistory(true)}>${this.historyLoading ? "Loading…" : "Older activity"} ${icon("arrow")}</button>` : nothing}
+                              }${this.hasMore ? html`<button class="family-action quiet" data-action="more" aria-busy=${this.historyLoading ? "true" : "false"} ?disabled=${this.historyLoading || !this.online} @click=${() => this.loadHistory(true)}>${this.historyLoading ? html`${pendingIndicator()}Loading…` : html`Older activity ${icon("arrow")}`}</button>` : nothing}
                             </div> `
                         : nothing
                     }

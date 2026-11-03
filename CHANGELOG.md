@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 — 2026-11-03
+
+- Bundle shared UI 1.4.0. Card, reset and dialog notices use the shared tones with severity icons: unavailable and disconnected states are neutral rather than warning-tinted, and Retry/Dismiss match the dialog actions.
+- Show the shared busy indicator with `aria-busy` on Coffee purchased, Save, Reset ledger, Undo action and Older activity while Home Assistant confirms; pending labels stay readable.
+- Give the reset and Undo confirmations equal-width footer buttons with Cancel/Keep it focused first; an uncertain reset still offers only Retry. Contribution, balance and price forms submit from the dialog footer.
+- A failed activity load shows an error with Try again instead of the empty-pool message. Success messages clear after a few seconds; the balance and activity keep the result.
+- Format money and activity times from the Home Assistant profile (number format, 12/24-hour clock and time zone).
+- Use shared surfaces, status colours, quiet actions and the price chip; raise metadata to 11px and the balance floor to 38px, and size icons by context. Ledger, services and configuration are unchanged.
+
 ## 0.3.3 — 2026-10-26
 
 - Bound activation glows to the outer dashboard card so they cannot wash over neighboring cards. Keep internal tile gaps, focus rings and native top-layer dialogs visible.
