@@ -33,6 +33,11 @@ async function settle(card) {
   await new Promise((resolve) => setTimeout(resolve, 8));
   await card.updateComplete;
 }
+// Wait for asynchronous confirmation instead of assuming one short settle is enough on slow CI.
+async function until(card, predicate, timeout = 1000) {
+  const deadline = Date.now() + timeout;
+  while (!predicate() && Date.now() < deadline) await settle(card);
+}
 async function fixture(options = {}) {
   const pool = createMockPool({ delay: 0, ...options });
   const card = document.createElement("coffee-tracker-card");
@@ -262,6 +267,7 @@ test("Undo is explicit, appends a reversal, and cannot repeatedly undo an undo",
   assert.match(content(card), /reversal will be\s+added/);
   await click(card, "confirm-undo");
   assert.equal(mutations(pool)[0].name, "undo");
+  await until(card, () => /Action undone/.test(content(card)));
   assert.equal(q(card, "[data-balance]").textContent, "€26.00");
   assert.match(content(card), /Action undone/);
   assert.equal(q(card, '[data-action="undo"]'), null);
