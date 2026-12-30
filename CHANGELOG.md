@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 — 2026-12-30
 
 - Space Hub look: opaque tiles with 16px corners, 8px gaps and a neutral header icon.
 - A negative balance, credits and errors use the readable text tones.
-- Needs `@bitosome/ha-card-ui` 1.14.0.
+- Uses `@bitosome/ha-card-ui` 1.14.0.
 
 ## 0.4.0 — 2026-11-03
 
