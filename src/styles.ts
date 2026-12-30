@@ -24,7 +24,7 @@ export const styles = css`
   .root {
     isolation: isolate;
     display: grid;
-    gap: var(--large-gap);
+    gap: var(--tile-gap);
   }
   button,
   input {
@@ -60,9 +60,6 @@ export const styles = css`
     flex: 0 0 22px;
     --mdc-icon-size: 22px;
   }
-  .brand {
-    color: var(--coffee-accent);
-  }
   .family-icon-button[aria-expanded="true"] {
     color: var(--coffee-accent);
     background: color-mix(in srgb, var(--coffee-accent) 10%, transparent);
@@ -72,7 +69,7 @@ export const styles = css`
     min-width: 0;
   }
   .hero {
-    padding: 23px 22px 20px;
+    padding: 16px;
     overflow: hidden;
   }
   .hero-top {
@@ -106,9 +103,9 @@ export const styles = css`
     display: block;
     font-size: clamp(38px, 11cqw, 52px);
     line-height: 1.15;
-    font-weight: 550;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.06em;
+    letter-spacing: -0.02em;
     overflow-wrap: anywhere;
   }
   .allowance {
@@ -196,12 +193,11 @@ export const styles = css`
     animation: shine 0.9s ease-out;
   }
   .negative {
-    color: var(--family-warning);
+    color: var(--family-warning-text);
   }
   h2 {
     font-size: 15px;
-    font-weight: 650;
-    letter-spacing: -0.015em;
+    font-weight: 600;
     margin: 0;
   }
   .field {
@@ -235,7 +231,7 @@ export const styles = css`
   }
   .form-error {
     margin: 10px 0 0;
-    color: var(--family-error);
+    color: var(--family-error-text);
     font-size: 12px;
     line-height: 1.5;
   }
@@ -268,7 +264,7 @@ export const styles = css`
   }
   #coffee-activity:not([hidden]) {
     display: grid;
-    gap: var(--large-gap);
+    gap: var(--tile-gap);
   }
   #coffee-activity[hidden] {
     display: none;
@@ -298,11 +294,7 @@ export const styles = css`
     display: grid;
     place-items: center;
     flex: 0 0 33px;
-    background: color-mix(
-      in srgb,
-      var(--primary-text-color, #26352f) 5%,
-      transparent
-    );
+    background: var(--disc-rest);
     border-radius: 50%;
     color: var(--family-muted);
   }
@@ -346,7 +338,7 @@ export const styles = css`
     font-variant-numeric: tabular-nums;
   }
   .entry-value.credit {
-    color: var(--family-success);
+    color: var(--family-success-text);
   }
   .entry-balance {
     font-size: 11px;
@@ -395,7 +387,7 @@ export const styles = css`
     color: var(--family-muted);
   }
   .danger-option {
-    color: var(--family-error);
+    color: var(--family-error-text);
   }
   .reset-dialog .family-dialog-body p {
     font-size: 13px;

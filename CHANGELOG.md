@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Space Hub look: opaque tiles with 16px corners, 8px gaps and a neutral header icon.
+- A negative balance, credits and errors use the readable text tones.
+- Needs `@bitosome/ha-card-ui` 1.14.0.
+
 ## 0.4.0 — 2026-11-03
 
 - Bundle shared UI 1.4.0. Card, reset and dialog notices use the shared tones with severity icons: unavailable and disconnected states are neutral rather than warning-tinted, and Retry/Dismiss match the dialog actions.
