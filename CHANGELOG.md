@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.5.0 — 2026-12-30
+## 0.5.1 — 2026-12-30
+
+- Tests: pin `habluetooth` to the version Home Assistant 2026.10 uses. The 0.5.0 tag has no release, because its checks stopped on a newer one.
+
+## 0.5.0 — 2026-12-30 (not released)
 
 - Space Hub look: opaque tiles with 16px corners, 8px gaps and a neutral header icon.
 - A negative balance, credits and errors use the readable text tones.

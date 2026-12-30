@@ -1,1 +1,3 @@
 pytest-homeassistant-custom-component==0.13.371
+# The test package patches habluetooth but does not pin it. This is the version Home Assistant 2026.10.0 uses.
+habluetooth==7.1.2

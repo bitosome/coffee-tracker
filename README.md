@@ -37,7 +37,7 @@ For YAML-managed Lovelace resources:
 ```yaml
 lovelace:
   resources:
-    - url: /coffee_tracker/coffee-tracker-card.js?v=0.5.0
+    - url: /coffee_tracker/coffee-tracker-card.js?v=0.5.1
       type: module
 ```
 
