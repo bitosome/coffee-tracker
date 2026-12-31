@@ -126,6 +126,7 @@
           <option value="empty">New pool</option>
           <option value="low">Low balance</option>
           <option value="negative">Negative balance</option>
+          <option value="long">Long balance</option>
           <option value="offline">Disconnected</option>
           <option value="failure">Service failure</option></select
         ><button id="watch">Watch: 1 coffee</button
@@ -216,7 +217,16 @@
         off?.();
         pool = createMockPool({
           empty: value === "empty",
-          balance: value === "low" ? 75 : value === "negative" ? -225 : 2450,
+          balance:
+            value === "low"
+              ? 75
+              : value === "negative"
+                ? -225
+                : value === "long"
+                  ? 1234550
+                  : 2450,
+          price: value === "long" ? 3500 : 150,
+          currency: value === "long" ? "NOK" : "EUR",
           failOnce: value === "failure",
         });
         const publish = (h) => {

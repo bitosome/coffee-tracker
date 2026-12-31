@@ -4,10 +4,12 @@ export const styles = css`
     display: block;
     color: var(--primary-text-color, #26352f);
     font-family: var(--paper-font-body1_-_font-family, inherit);
-    --coffee-accent: var(--primary-color, #967956);
   }
   * {
     box-sizing: border-box;
+  }
+  button {
+    -webkit-tap-highlight-color: transparent;
   }
   ha-card {
     display: block;
@@ -26,149 +28,106 @@ export const styles = css`
     display: grid;
     gap: var(--tile-gap);
   }
-  button,
-  input {
-    font: inherit;
-  }
-  button {
-    color: inherit;
-    border: 0;
-    cursor: pointer;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-  }
-  button:disabled {
-    opacity: 0.48;
-    cursor: default;
-  }
-  button[aria-busy="true"]:disabled {
-    opacity: 1;
-    cursor: progress;
-  }
-  button:focus-visible,
-  input:focus-visible,
-  summary:focus-visible {
-    outline: 3px solid var(--coffee-accent);
-    outline-offset: 3px;
-  }
-  .purchase ha-icon {
-    display: block;
-    width: 22px;
-    height: 22px;
-    flex: 0 0 22px;
-    --mdc-icon-size: 22px;
-  }
-  .family-icon-button[aria-expanded="true"] {
-    color: var(--coffee-accent);
-    background: color-mix(in srgb, var(--coffee-accent) 10%, transparent);
-  }
-  .tile-wrap {
-    position: relative;
-    min-width: 0;
-  }
+
+  /* The main tile: the balance on the left, the cup with its price on the right. */
   .hero {
-    padding: 16px;
-    overflow: hidden;
+    display: grid;
+    gap: var(--tile-gap);
+    padding: var(--tile-padding-large);
   }
   .hero-top {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 12px;
   }
-  .eyebrow {
+  .balance-copy {
+    container-type: inline-size;
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+  .balance-label,
+  .allowance {
+    color: var(--secondary-text-color);
     font-size: 12px;
-    color: var(--family-muted);
-    font-weight: 550;
-    letter-spacing: 0.01em;
+    font-weight: 400;
+    line-height: 1.4;
+  }
+  .allowance strong {
+    color: var(--primary-text-color);
+    font-weight: 600;
+  }
+  /* A long amount gets smaller until it fits beside the cup, about 0.58em for a character. Below
+     16px it wraps, only between the currency and the number. */
+  .balance {
+    display: flex;
+    flex-wrap: wrap;
+    font-size: clamp(
+      16px,
+      calc(100cqi / (var(--balance-chars, 6) * 0.58)),
+      38px
+    );
+    line-height: 1.2;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+  .negative {
+    color: var(--family-warning-text);
+  }
+  .cup-side {
+    display: grid;
+    flex: none;
+    justify-items: center;
+    gap: 4px;
+  }
+  .cup-wrap {
+    position: relative;
+    color: var(--primary-color);
+  }
+  .cup-art {
+    display: block;
+    width: 72px;
+    overflow: visible;
+    transform-origin: 50% 82%;
   }
   .price {
     white-space: nowrap;
   }
-  .balance-row {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    min-height: 159px;
-  }
-  .balance-copy {
-    flex: 1;
-    min-width: 0;
-    position: relative;
-    z-index: 1;
-  }
-  .balance {
-    display: block;
-    font-size: clamp(38px, 11cqw, 52px);
-    line-height: 1.15;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
-    overflow-wrap: anywhere;
-  }
-  .allowance {
-    color: var(--family-muted);
-    font-size: 12px;
-    line-height: 1.5;
-    margin-top: 10px;
-  }
-  .allowance strong {
-    color: var(--primary-text-color, #26352f);
-    font-weight: 650;
-  }
-  .cup-wrap {
-    position: relative;
-    flex: 0 0 125px;
-    margin: 3px -7px 0 0;
-    color: var(--coffee-accent);
-  }
-  .cup-art {
-    display: block;
-    width: 145px;
-    max-width: 100%;
-    transform-origin: 50% 82%;
+  .price:disabled {
+    opacity: 0.45;
+    cursor: default;
   }
   .purchase {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    width: 100%;
-    min-height: 51px;
-    padding: 13px;
-    border-radius: var(--chip-border-radius);
-    background: var(--coffee-accent);
-    color: var(--text-primary-color, #fff);
-    font-size: 14px;
-    font-weight: 650;
     position: relative;
+    width: 100%;
+    min-height: 48px;
+    font-size: 14px;
     overflow: hidden;
   }
   .purchase .amount {
-    white-space: nowrap;
-    flex-shrink: 0;
-    margin-left: auto;
+    margin-inline-start: auto;
     opacity: 0.85;
-    font-weight: 500;
     font-size: 12px;
-    padding-right: 4px;
+    font-weight: 500;
+    white-space: nowrap;
   }
-  .toolbar {
-    display: flex;
-    gap: 8px;
-    margin-top: 11px;
-  }
-  .tool {
+  /* Equal halves; on a narrow phone the longer name takes what it needs. */
+  .toolbar > .family-action {
     flex: 1;
+    min-width: max-content;
   }
   .float-amount {
     position: absolute;
-    top: 15px;
-    left: 20px;
-    right: 0;
-    text-align: center;
-    font-weight: 650;
-    font-size: 20px;
+    /* Over the steam, clear of the cup. */
+    inset: -3px 0 auto;
+    display: flex;
+    justify-content: center;
+    color: var(--primary-text-color);
+    font-weight: 600;
+    font-size: 18px;
+    white-space: nowrap;
     animation: float-up 1.8s ease-out both;
     pointer-events: none;
   }
@@ -190,63 +149,34 @@ export const styles = css`
     );
     animation: shine 0.9s ease-out;
   }
-  .negative {
-    color: var(--family-warning-text);
-  }
-  h2 {
-    font-size: 15px;
-    font-weight: 600;
+
+  /* The library's disclosure, with the heading and aria-controls it has no place for. */
+  .activity > h2 {
     margin: 0;
+    font: inherit;
   }
-  #coffee-edit-form {
-    display: grid;
-    gap: 12px;
-    margin-top: 12px;
+  .activity .family-row {
+    min-height: 56px;
+    padding: 10px 12px;
+    border-radius: inherit;
   }
-  .presets {
-    display: flex;
-    gap: var(--tile-gap);
-  }
-  .presets > .family-action {
-    flex: 1;
-  }
-  .form-error {
-    margin: 0;
-    color: var(--family-error-text);
-    font-size: 12px;
-    line-height: 1.5;
-  }
-  .hint {
-    font-size: 12px;
-    line-height: 1.55;
-    color: var(--family-muted);
-    margin: 0;
-  }
-  .history-heading {
-    margin: 0;
-    font-weight: 400;
-  }
-  #coffee-activity:not([hidden]) {
+  #coffee-activity {
     display: grid;
     gap: var(--tile-gap);
+    padding: 0 12px 10px;
   }
   #coffee-activity[hidden] {
     display: none;
-  }
-  /* The discs of the entries stand under the disc of the Activity row. */
-  .history {
-    padding: 0 12px;
   }
   .entry {
     display: flex;
     gap: 12px;
     align-items: center;
     padding: 10px 0;
-    border-bottom: 1px solid
-      color-mix(in srgb, var(--primary-text-color, #26352f) 7%, transparent);
   }
-  .entry:last-child {
-    border-bottom: 0;
+  .entry + .entry {
+    border-top: 1px solid
+      color-mix(in srgb, var(--primary-text-color) 7%, transparent);
   }
   .entry small {
     overflow-wrap: anywhere;
@@ -265,40 +195,39 @@ export const styles = css`
     color: var(--family-success-text);
   }
   .entry-value small {
-    color: var(--family-muted);
+    color: var(--secondary-text-color);
     font-size: 12px;
     line-height: 1.5;
   }
+  /* The quiet actions have no face: their icon stands under the discs of the entries. */
   .history-actions {
-    display: flex;
     justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    padding: 0 2px;
+    margin-inline: -7px;
   }
-  .empty {
-    padding: 18px 10px;
-  }
-  .empty .family-async-state {
-    justify-content: center;
-    text-align: center;
-  }
-  .family-notice + .settings-options,
-  .family-notice + .edit-content {
-    margin-top: 12px;
-  }
-  .settings-options {
+
+  /* A page of the dialog. */
+  .page {
     display: grid;
     gap: var(--tile-gap);
-    margin-bottom: 12px;
   }
-  .reset-dialog .family-dialog-body p {
-    font-size: 13px;
-    line-height: 1.65;
-    margin: 0 0 16px;
+  .message {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
   }
-  .reset-summary {
-    margin: 0 0 16px;
+  .presets {
+    display: flex;
+    gap: var(--tile-gap);
+  }
+  .presets > .family-action {
+    flex: 1;
+    padding-inline: 8px;
+  }
+  .form-error {
+    margin: 0;
+    color: var(--family-error-text);
+    font-size: 12px;
+    line-height: 1.5;
   }
   @keyframes cup-cheers {
     0%,
@@ -346,19 +275,20 @@ export const styles = css`
       transform: translateX(100%);
     }
   }
-  @container (max-width:340px) {
-    .hero {
-      padding: 19px 15px 16px;
-    }
-    .cup-wrap {
-      flex-basis: 103px;
-      margin-right: -7px;
-    }
-    .balance-row {
-      min-height: 145px;
-    }
+  @container (max-width: 340px) {
     .hero-top {
+      gap: 8px;
+    }
+    .toolbar > .family-action {
       gap: 6px;
+      padding-inline: 10px;
+    }
+    .history-actions {
+      margin-inline: 0;
+    }
+    .history-actions > .family-action {
+      gap: 6px;
+      padding-inline: 7px 2px;
     }
   }
   @media (prefers-reduced-motion: reduce) {

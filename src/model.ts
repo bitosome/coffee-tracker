@@ -36,6 +36,19 @@ export function parseAmount(value: string, positive = false): string | null {
   if (!Number.isSafeInteger(minor) || (positive && minor <= 0)) return null;
   return `${minor < 0 ? "-" : ""}${Math.floor(Math.abs(minor) / 100)}.${String(Math.abs(minor) % 100).padStart(2, "0")}`;
 }
+/**
+ * A formatted amount in the pieces it may break into: "NOK " and "12,345.50". A number is never
+ * split, and a currency sign without a space stays with it ("€24.50").
+ */
+export function amountParts(text: string): string[] {
+  const parts =
+    /^(\P{Nd}*\s)?(\P{Nd}*\p{Nd}(?:.*\p{Nd})?)(?:(\s)(\P{Nd}+))?$/u.exec(text);
+  if (!parts) return [text];
+  const [, before, number, space, after] = parts;
+  return [before, after ? number + space : number, after].filter(
+    (part): part is string => !!part,
+  );
+}
 export function decimal(minor: number): string {
   return (minor / 100).toFixed(2);
 }

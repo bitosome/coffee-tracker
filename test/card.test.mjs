@@ -1075,6 +1075,52 @@ test("two-button confirmations use the equal footer; an uncertain reset keeps on
   );
 });
 
+test("every form has Cancel beside its action, in equal halves; Cancel changes nothing", async () => {
+  const { card, pool } = await fixture();
+  for (const [action, label] of [
+    ["add", "Add money"],
+    ["balance", "Save balance"],
+    ["price", "Save cup price"],
+  ]) {
+    await click(card, action);
+    const footer = q(card, "dialog footer.equal");
+    assert.deepEqual(
+      [...footer.children].map((button) => button.textContent.trim()),
+      ["Cancel", label],
+    );
+    // The field keeps the first focus.
+    assert.equal(card.shadowRoot.activeElement, q(card, "[data-amount]"));
+    await click(card, "cancel-edit");
+    assert.equal(q(card, "dialog"), null);
+    assert.equal(
+      card.shadowRoot.activeElement,
+      q(card, `[data-action="${action}"]`),
+    );
+  }
+  // From Settings it goes back to Settings, and a changed draft is asked about.
+  await click(card, "settings");
+  await press(card, ".price-option");
+  await input(card, "2.75");
+  await click(card, "cancel-edit");
+  assert.match(q(card, "dialog").textContent, /Discard unsaved changes/);
+  flowButton(card, "Discard changes").click();
+  await settle(card);
+  assert.ok(q(card, ".settings-dialog"));
+  assert.equal(mutations(pool).length, 0);
+});
+
+test("Cancel waits while a form is being saved", async () => {
+  const { card, pool } = await fixture();
+  await click(card, "add");
+  await input(card, "5");
+  const save = deferService(card, pool, "add_funds");
+  await submit(card);
+  assert.equal(q(card, '[data-action="cancel-edit"]').disabled, true);
+  save.resolve();
+  await settle(card);
+  assert.equal(q(card, "dialog"), null);
+});
+
 test("form dialogs submit from a primary footer action linked to the form", async () => {
   const { card, pool } = await fixture();
   await click(card, "add");
@@ -1202,7 +1248,8 @@ test("card styles use family status aliases, surfaces and readable metadata size
   assert.doesNotMatch(own, /font-size:\s*10px/);
   assert.match(own, /--family-success/);
   assert.match(own, /--family-error/);
-  assert.match(own, /clamp\(38px/);
+  // The main value of every card is 38px; only a long amount is smaller.
+  assert.match(own, /font-size:\s*clamp\(\s*16px,[^;]*,\s*38px\s*\)/);
   assert.ok(sheets.some((css) => css.includes("--family-warning:")));
   const { card } = await fixture();
   assert.ok(q(card, ".hero").classList.contains("family-surface"));
@@ -1220,7 +1267,9 @@ test("Activity is a full-width tile: disc on the left, its count under the name,
   const { card } = await fixture();
   const toggle = q(card, '[data-action="activity"]');
   assert.ok(toggle.classList.contains("family-row"));
-  assert.ok(toggle.classList.contains("family-surface"));
+  const tile = toggle.closest("section.family-surface");
+  // The history opens inside the tile, as in the library's disclosure.
+  assert.ok(tile.contains(q(card, "#coffee-activity")));
   assert.equal(discIcon(toggle), "mdi:history");
   const copy = toggle.querySelector(".family-control-copy");
   assert.equal(copy.querySelector("strong").textContent, "Activity");
@@ -1297,4 +1346,62 @@ test("the card draws no tile, row, disc or field of its own", async () => {
     own,
     /\.history-head\b|\.settings-option\b|\.entry-icon|\.field\b|--disc-rest|border-radius:\s*\d/,
   );
+});
+
+test("the main tile reads label, amount, cups; the cup and its price stand on the right", async () => {
+  const { card } = await fixture();
+  const [copy, side] = q(card, ".hero > .hero-top").children;
+  assert.deepEqual(
+    [...copy.children].map((line) => line.textContent.replace(/\s+/g, " ")),
+    ["Available balance", "€24.50", "Enough for 16 coffees"],
+  );
+  assert.ok(side.querySelector(".cup-art"));
+  assert.equal(side.querySelector("button").dataset.action, "price");
+  assert.deepEqual(
+    [...q(card, ".hero").querySelectorAll("button")].map(
+      (button) => button.dataset.action,
+    ),
+    ["price", "buy", "add", "balance"],
+  );
+  const own = customElements
+    .get("coffee-tracker-card")
+    .styles.flat(Infinity)
+    .map((style) => style.cssText)
+    .find((css) => css.includes(".purchase"));
+  assert.match(own, /\.balance-label,[^}]*font-size:\s*12px;\s*font-weight:\s*400/);
+  assert.match(own, /\.hero\s*\{[^}]*padding:\s*var\(--tile-padding-large\)/);
+});
+
+test("a long balance keeps its number in one piece and gets smaller", async () => {
+  const parts = (card) =>
+    [...q(card, "[data-balance]").children].map((part) =>
+      part.textContent.replace(/\s/g, " "),
+    );
+  const long = await fixture({ balance: 1234550, currency: "NOK" });
+  assert.deepEqual(parts(long.card), ["NOK ", "12,345.50"]);
+  assert.match(
+    q(long.card, ".balance-copy").getAttribute("style"),
+    /--balance-chars:\s*13/,
+  );
+  await openReset(long.card);
+  // One tile to a row, so the amount does not break there either.
+  assert.equal(q(long.card, ".reset-summary.family-tile-grid"), null);
+  long.card.remove();
+  const signed = await fixture({ balance: -1234550, currency: "NOK" });
+  assert.deepEqual(parts(signed.card), ["-NOK ", "12,345.50"]);
+  signed.card.remove();
+  const short = await fixture({ balance: -225 });
+  assert.deepEqual(parts(short.card), ["-€2.25"]);
+  short.card.remove();
+  const after = await fixture({
+    balance: 1234550,
+    hass: { locale: { language: "en", number_format: "decimal_comma" } },
+  });
+  assert.deepEqual(parts(after.card), ["12.345,50 ", "€"]);
+  after.card.remove();
+  const spaced = await fixture({
+    balance: 1234550,
+    hass: { locale: { language: "en", number_format: "space_comma" } },
+  });
+  assert.deepEqual(parts(spaced.card), ["12 345,50 ", "€"]);
 });

@@ -2,9 +2,13 @@
 
 ## 0.6.0 — 2026-12-31
 
-- **Activity is a tile like all others.** It was bare text under the balance. Now it is a full-width row with its icon on the left, the number of coffees under the name and an arrow at the end. It opens the same history.
+- **The balance tile is about 90px lower and reads like the main tile of the other cards:** "Available balance" directly above the amount, "Enough for 16 coffees" under it. The cup is on the right with its price per cup below it. The price still opens the same form.
+- **A long balance stays in one piece.** `NOK 12,345.50` broke inside the number. Now it gets smaller until it fits, and in the narrowest case only the currency goes on its own line.
+- **Add money, Adjust balance and Price per cup have a Cancel button** beside the action, both the same width, as in Reset ledger. Cancel changes nothing and asks before it drops a changed draft.
+- **Activity is a tile like all others.** It was bare text under the balance. Now it is a full-width row with its icon on the left, the number of coffees under the name and an arrow at the end. The history opens inside the same tile.
 - Every row in Settings has its icon on the left: a tag for the price, a pencil for the balance and a red bin for Reset ledger. The bin was on the right.
 - The history entries line up with the Activity row and their text is larger. A price change shows the tag instead of a cog, and Older activity has its icon on the left.
+- The forms stand on a tile with their explanation under it. "The pool changed" is a notice with its button inside.
 - Reset ledger shows the balance and the number of coffees as two tiles. The amount, reason and price fields look like the fields of the other cards.
 - The cup in the header is as large as the room icons in Space Hub.
 - Balance, services, confirmations and configuration are unchanged.

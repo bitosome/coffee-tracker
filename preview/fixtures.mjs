@@ -11,6 +11,7 @@ export function createMockPool({
   empty = false,
   delay = 100,
   failOnce = false,
+  currency = "EUR",
 } = {}) {
   let revision = 1,
     count = empty ? 0 : 7,
@@ -60,7 +61,7 @@ export function createMockPool({
         friendly_name: "Coffee pool balance",
         integration: "coffee_tracker",
         pool_id: "synthetic-demo",
-        currency: "EUR",
+        currency,
         supports_reset: true,
         balance_minor: currentBalance,
         cup_price_minor: currentPrice,
@@ -143,7 +144,7 @@ export function createMockPool({
         balance_minor: 0,
         cup_price_minor: currentPrice,
         coffee_count: 0,
-        currency: "EUR",
+        currency,
         revision,
         transaction_id: `reset-${++sequence}`,
       };
@@ -179,7 +180,7 @@ export function createMockPool({
       balance_minor: currentBalance,
       cup_price_minor: currentPrice,
       coffee_count: count,
-      currency: "EUR",
+      currency,
       revision,
       transaction_id: item.id,
     };

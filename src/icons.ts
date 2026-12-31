@@ -22,7 +22,7 @@ export const cupArt = () =>
   html`<svg
     class="cup-art"
     aria-hidden="true"
-    viewBox="0 0 180 156"
+    viewBox="20 2 138 143"
     fill="none"
   >
     <ellipse

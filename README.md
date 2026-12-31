@@ -45,9 +45,9 @@ If the card is missing after an update, reload the dashboard. Check the resource
 
 ## Daily use
 
-Tap **Add money** to record a contribution. Set the price per cup in the card settings or through the integration's number entity. **Coffee purchased** subtracts the current price and records one coffee. Changing the price never rewrites old purchases.
+Tap **Add money** to record a contribution. Set the price per cup with the button under the cup, in the card settings, or through the integration's number entity. **Coffee purchased** subtracts the current price and records one coffee. Changing the price never rewrites old purchases.
 
-**Activity** is the row under the balance and shows how many coffees were enjoyed. It starts collapsed. Tap the row to see the history, load older entries, or undo the latest eligible action.
+**Activity** is the row under the balance and shows how many coffees were enjoyed. It starts collapsed. Tap the row to open the history in the same tile, load older entries, or undo the latest eligible action.
 
 **Adjust balance** sets an absolute balance and records the difference, which is useful for correcting a mistake or reconciling the pool. Add a note to explain a correction. **Undo** creates a reversal of the latest eligible financial action; it never erases history.
 
