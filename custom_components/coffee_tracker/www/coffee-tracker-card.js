@@ -1206,7 +1206,8 @@ const e=globalThis,t=e.ShadowRoot&&(void 0===e.ShadyCSS||e.ShadyCSS.nativeShadow
     font-size: 12px;
     line-height: 1.5;
   }
-  .family-segment:focus-visible {
+  /* Two classes: inside a dialog its own ring lies outside the button, where the scrolling track would cut it. */
+  .family-segmented .family-segment:focus-visible {
     outline: 3px solid var(--primary-color);
     outline-offset: -3px;
   }
@@ -1640,11 +1641,11 @@ const e=globalThis,t=e.ShadowRoot&&(void 0===e.ShadyCSS||e.ShadyCSS.nativeShadow
   </div>`}({name:e.label,shortName:e.shortLabel,icon:e.icon,disc:e.disc,value:e.value??"",unit:e.unit,state:e.note,status:e.tone,on:e.on,tone:e.activeTone,unavailable:t})}${!e.status||t||e.ariaLabel?I:F`<span class="family-visually-hidden">${e.status}</span>`}`,a=`family-device-face ${e.on&&!t?"on":""} ${e.className||""}`.replace(/\s+/g," ").trim();return e.onClick?F`<button
         type="button"
         class=${a}
-        title=${Re(e.status)}
+        title=${Re(t?void 0:e.status)}
         aria-label=${Re(e.ariaLabel)}
         aria-haspopup=${Re(e.hasPopup)}
         @click=${e.onClick}
-      >${i}</button>`:F`<div class=${a} title=${Re(e.status)}>${i}</div>`}const nt=n`
+      >${i}</button>`:F`<div class=${a} title=${Re(t?void 0:e.status)}>${i}</div>`}const nt=n`
   /* Every tile of a card stands in this grid, so their edges line up. Three share a row; one or
    * two left over share theirs in halves, and four are two rows of two. Only a single tile takes
    * the whole width. */
@@ -1699,7 +1700,10 @@ const e=globalThis,t=e.ShadowRoot&&(void 0===e.ShadyCSS||e.ShadyCSS.nativeShadow
     outline: 1px solid transparent;
     outline-offset: -1px;
   }
-  .family-device-face.chosen .family-device-state { color: var(--family-muted-active); }
+  .family-device-face.chosen .family-device-state,
+  .family-device-face.chosen .family-device-readings,
+  .family-device-face.chosen .reading .family-device-name,
+  .family-device-face.chosen .family-device-value small { color: var(--family-muted-active); }
   /* Only the contents fade: a see-through face would show a neighbour's glow. */
   .family-device-face:disabled { cursor: default; opacity: 1; }
   .family-device-face:disabled:not([aria-busy="true"]) > .family-device-tile:not(:has(.family-device-disc.unavailable)) { opacity: 0.45; }
