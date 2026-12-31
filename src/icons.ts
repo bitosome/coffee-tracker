@@ -1,21 +1,22 @@
 import { html } from "lit";
-import { uiIcon, UI_ICONS } from "./shared/card-primitives";
+import { UI_ICONS } from "./shared/card-primitives";
 
-const aliases: Record<string, keyof typeof UI_ICONS> = {
-  settings: "settings",
-  plus: "add",
-  close: "close",
-  check: "check",
-  adjust: "edit",
-  history: "history",
-  arrow: "next",
-  undo: "undo",
-};
+/** One icon per meaning: the same on the card, in Activity, in Settings and in the reset summary. */
+export const ICONS = {
+  coffee: "mdi:coffee-outline",
+  balance: "mdi:wallet-outline",
+  price: "mdi:tag-outline",
+  settings: UI_ICONS.settings,
+  plus: UI_ICONS.add,
+  check: UI_ICONS.check,
+  adjust: UI_ICONS.edit,
+  history: UI_ICONS.history,
+  expand: UI_ICONS.expand,
+  undo: UI_ICONS.undo,
+} as const;
 /** Standard controls use the same MDI vocabulary as every family card. */
-export const icon = (name: string) =>
-  aliases[name]
-    ? uiIcon(aliases[name])
-    : html`<ha-icon icon="mdi:coffee-outline" aria-hidden="true"></ha-icon>`;
+export const icon = (name: keyof typeof ICONS) =>
+  html`<ha-icon .icon=${ICONS[name]} aria-hidden="true"></ha-icon>`;
 
 export const cupArt = () =>
   html`<svg

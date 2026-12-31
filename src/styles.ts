@@ -51,9 +51,7 @@ export const styles = css`
     outline: 3px solid var(--coffee-accent);
     outline-offset: 3px;
   }
-  .purchase ha-icon,
-  .history-head ha-icon,
-  .settings-option ha-icon {
+  .purchase ha-icon {
     display: block;
     width: 22px;
     height: 22px;
@@ -200,37 +198,20 @@ export const styles = css`
     font-weight: 600;
     margin: 0;
   }
-  .field {
+  #coffee-edit-form {
     display: grid;
-    gap: 7px;
-    font-size: 12px;
-    color: var(--family-muted);
-    margin-top: 14px;
-  }
-  .field input {
-    border: 1px solid var(--divider-color, #0002);
-    background: var(--family-surface);
-    color: var(--primary-text-color, #26352f);
-    width: 100%;
-    min-height: 48px;
-    border-radius: 12px;
-    padding: 10px 13px;
-    font-size: 16px;
-  }
-  .field small {
-    font-size: 11px;
-    line-height: 1.5;
+    gap: 12px;
+    margin-top: 12px;
   }
   .presets {
     display: flex;
-    gap: 7px;
-    margin-top: 10px;
+    gap: var(--tile-gap);
   }
   .presets > .family-action {
     flex: 1;
   }
   .form-error {
-    margin: 10px 0 0;
+    margin: 0;
     color: var(--family-error-text);
     font-size: 12px;
     line-height: 1.5;
@@ -243,23 +224,6 @@ export const styles = css`
   }
   .history-heading {
     margin: 0;
-  }
-  .history-head {
-    padding: 5px 7px;
-    width: 100%;
-    min-height: 44px;
-    border-radius: 12px;
-    background: transparent;
-    text-align: left;
-    font-size: 14px;
-    font-weight: 650;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .history-head .count {
-    margin-left: auto;
     font-weight: 400;
   }
   #coffee-activity:not([hidden]) {
@@ -269,82 +233,41 @@ export const styles = css`
   #coffee-activity[hidden] {
     display: none;
   }
-  .count {
-    font-size: 11px;
-    color: var(--family-muted);
-  }
+  /* The discs of the entries stand under the disc of the Activity row. */
   .history {
-    padding: 0 15px;
+    padding: 0 12px;
   }
   .entry {
     display: flex;
-    gap: 10px;
+    gap: 12px;
     align-items: center;
-    min-height: 70px;
-    padding: 12px 0;
+    padding: 10px 0;
     border-bottom: 1px solid
       color-mix(in srgb, var(--primary-text-color, #26352f) 7%, transparent);
   }
   .entry:last-child {
     border-bottom: 0;
   }
-  .entry-icon {
-    width: 33px;
-    height: 33px;
-    display: grid;
-    place-items: center;
-    flex: 0 0 33px;
-    background: var(--disc-rest);
-    border-radius: 50%;
-    color: var(--family-muted);
-  }
-  .entry-icon ha-icon {
-    width: 18px;
-    height: 18px;
-    --mdc-icon-size: 18px;
-  }
-  .entry-icon.credit {
-    color: var(--family-success);
-    background: color-mix(in srgb, var(--family-success) 10%, transparent);
-  }
-  .entry-copy {
-    min-width: 0;
-    flex: 1;
-  }
-  .entry-title {
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 1.45;
-  }
-  .entry-meta {
-    font-size: 11px;
-    color: var(--family-muted);
-    margin-top: 4px;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
-  }
-  .entry-note {
-    font-size: 11px;
-    color: var(--family-muted);
-    line-height: 1.4;
-    margin-top: 3px;
+  .entry small {
     overflow-wrap: anywhere;
   }
   .entry-value {
-    text-align: right;
+    display: grid;
+    flex: none;
+    gap: 2px;
     white-space: nowrap;
-    font-size: 12px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
   }
-  .entry-value.credit {
+  .entry-value strong {
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .entry-value.credit strong {
     color: var(--family-success-text);
   }
-  .entry-balance {
-    font-size: 11px;
-    font-weight: 400;
-    margin-top: 4px;
+  .entry-value small {
     color: var(--family-muted);
+    font-size: 12px;
+    line-height: 1.5;
   }
   .history-actions {
     display: flex;
@@ -360,34 +283,14 @@ export const styles = css`
     justify-content: center;
     text-align: center;
   }
+  .family-notice + .settings-options,
+  .family-notice + .edit-content {
+    margin-top: 12px;
+  }
   .settings-options {
     display: grid;
-    gap: 2px;
-  }
-  .settings-option {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: transparent;
-    width: 100%;
-    text-align: left;
-    padding: 8px 0;
-    min-height: 51px;
-  }
-  .settings-option span {
-    font-size: 13px;
-  }
-  .settings-option small {
-    display: block;
-    color: var(--family-muted);
-    font-size: 11px;
-    margin-top: 4px;
-  }
-  .settings-option ha-icon {
-    color: var(--family-muted);
-  }
-  .danger-option {
-    color: var(--family-error-text);
+    gap: var(--tile-gap);
+    margin-bottom: 12px;
   }
   .reset-dialog .family-dialog-body p {
     font-size: 13px;
@@ -395,24 +298,7 @@ export const styles = css`
     margin: 0 0 16px;
   }
   .reset-summary {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 20px;
-    padding: 14px;
-    background: var(--family-tile);
-    border-radius: 12px;
-    margin: 14px 0;
-  }
-  .reset-summary span {
-    flex: 1;
-    font-size: 11px;
-    color: var(--family-muted);
-  }
-  .reset-summary strong {
-    display: block;
-    margin-top: 6px;
-    font-size: 19px;
-    color: var(--primary-text-color, #26352f);
+    margin: 0 0 16px;
   }
   @keyframes cup-cheers {
     0%,
@@ -473,18 +359,6 @@ export const styles = css`
     }
     .hero-top {
       gap: 6px;
-    }
-    .history {
-      padding: 0 12px;
-    }
-    .entry {
-      gap: 8px;
-    }
-    .entry-title {
-      font-size: 11px;
-    }
-    .entry-value {
-      font-size: 11px;
     }
   }
   @media (prefers-reduced-motion: reduce) {

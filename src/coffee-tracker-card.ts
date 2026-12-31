@@ -7,16 +7,21 @@ import {
   FamilyFlowController,
   renderFamilyDialog,
   componentStyles,
+  controlStyles,
+  fieldStyles,
+  tileStyles,
   actionPill,
   asyncState,
   formatHassCurrency,
   formatHassDateTime,
+  metricTile,
+  navigationRow,
   notice,
   pendingIndicator,
 } from "./shared/card-primitives";
 import { buildGlow, glowStyles } from "./shared/glow";
 import { styles } from "./styles";
-import { icon, cupArt } from "./icons";
+import { icon, cupArt, ICONS } from "./icons";
 import {
   actionLabels,
   decimal,
@@ -76,6 +81,9 @@ export class CoffeeTrackerCard extends LitElement {
     headerStyles,
     dialogStyles,
     componentStyles,
+    controlStyles,
+    fieldStyles,
+    tileStyles,
     glowStyles,
   ];
   hass?: HomeAssistant;
@@ -348,15 +356,21 @@ export class CoffeeTrackerCard extends LitElement {
         and coffee count to zero. This affects everyone using this pool and
         cannot be undone.
       </p>
-      <div class="reset-summary">
-        <span
-          >Current balance<strong
-            >${this.currency(this.resetSnapshot.balance, this.resetSnapshot.currency)}</strong
-          ></span
-        >
-        <span
-          >Coffees recorded<strong>${this.resetSnapshot.count}</strong></span
-        >
+      <div class="reset-summary family-tile-grid">
+        ${metricTile({
+          label: "Current balance",
+          shortLabel: "Balance",
+          value: this.currency(
+            this.resetSnapshot.balance,
+            this.resetSnapshot.currency,
+          ),
+          icon: ICONS.balance,
+        })}${metricTile({
+          label: "Coffees recorded",
+          shortLabel: "Coffees",
+          value: String(this.resetSnapshot.count),
+          icon: ICONS.coffee,
+        })}
       </div>
       <p class="hint">
         Cup price
@@ -570,24 +584,24 @@ export class CoffeeTrackerCard extends LitElement {
   private entry(item: HistoryItem) {
     const credit = item.amount_minor > 0;
     return html`<div class="entry">
-      <div class="entry-icon ${credit ? "credit" : ""}">
-        ${icon(item.kind === "buy_coffee" ? "coffee" : item.kind === "set_price" ? "settings" : item.kind === "undo" ? "undo" : credit ? "plus" : "adjust")}
+      <span class="family-row-disc" data-tone=${credit ? "success" : "neutral"}
+        >${icon(item.kind === "buy_coffee" ? "coffee" : item.kind === "set_price" ? "price" : item.kind === "undo" ? "undo" : credit ? "plus" : "adjust")}</span
+      >
+      <div class="family-control-copy">
+        <strong>${actionLabels[item.kind] || "Pool updated"}</strong>
+        <small
+          ><time datetime=${item.timestamp}>${this.date(item.timestamp)}</time>
+          · ${item.actor || "Automation"}</small
+        >
+        ${item.note ? html`<small>${item.note}</small>` : nothing}
       </div>
-      <div class="entry-copy">
-        <div class="entry-title">
-          ${actionLabels[item.kind] || "Pool updated"}
-        </div>
-        <div class="entry-meta">
-          <time datetime=${item.timestamp}>${this.date(item.timestamp)}</time> ·
-          ${item.actor || "Automation"}
-        </div>
-        ${item.note ? html`<div class="entry-note">${item.note}</div>` : nothing}
-      </div>
-      <div class="entry-value ${credit ? "credit" : ""}">
-        ${item.kind === "set_price" ? this.currency(item.cup_price_minor) : `${credit ? "+" : ""}${this.currency(item.amount_minor)}`}
-        <div class="entry-balance">
-          ${item.kind === "set_price" ? "per cup" : `${this.currency(item.balance_minor)} left`}
-        </div>
+      <div class="family-row-trailing entry-value ${credit ? "credit" : ""}">
+        <strong
+          >${item.kind === "set_price" ? this.currency(item.cup_price_minor) : `${credit ? "+" : ""}${this.currency(item.amount_minor)}`}</strong
+        >
+        <small
+          >${item.kind === "set_price" ? "per cup" : `${this.currency(item.balance_minor)} left`}</small
+        >
       </div>
     </div>`;
   }
@@ -606,9 +620,10 @@ export class CoffeeTrackerCard extends LitElement {
         ${this.mode === "add" ? "Record a contribution to the shared coffee pool." : this.mode === "balance" ? "Set the correct total. The adjustment stays in the history." : "Applies to everyone. Previous coffees keep their original price."}
       </p>
       <form id="coffee-edit-form" @submit=${this.submit}>
-        <label class="field"
+        <label class="family-field"
           >${this.mode === "balance" ? "New balance" : "Amount"}
           (${this.pool?.currency})<input
+            class="family-input"
             data-amount
             data-family-initial-focus
             inputmode="decimal"
@@ -641,8 +656,9 @@ export class CoffeeTrackerCard extends LitElement {
             : nothing
         }${
           this.mode === "balance"
-            ? html`<label class="field"
+            ? html`<label class="family-field"
                 >Reason (optional)<input
+                  class="family-input"
                   maxlength="200"
                   .value=${this.note}
                   ?disabled=${this.pending}
@@ -697,41 +713,37 @@ export class CoffeeTrackerCard extends LitElement {
   }
   private settingsContent() {
     if (!this.pool) return nothing;
+    const blocked = this.pending || !!this.failed || !this.online;
+    // Each row leads to a page of the dialog that is already open.
     return html`<div class="settings-options">
-        <button
-          class="settings-option"
-          ?disabled=${this.pending || !!this.failed || !this.online}
-          @click=${() => this.open("price")}
-        >
-          <span
-            >Price per cup<small
-              >${this.currency(this.pool!.price)} · shared by everyone</small
-            ></span
-          >${icon("arrow")}</button
-        ><button
-          class="settings-option"
-          ?disabled=${this.pending || !!this.failed || !this.online}
-          @click=${() => this.open("balance")}
-        >
-          <span
-            >Adjust balance<small
-              >Correct the total with an audit trail</small
-            ></span
-          >${icon("arrow")}
-        </button>
-        <button
-          class="settings-option danger-option"
-          data-action="reset"
-          ?disabled=${this.pending || !!this.failed || !this.online || !this.supportsReset}
-          @click=${this.openReset}
-        >
-          <span
-            >Reset ledger<small
-              >${this.supportsReset ? "Delete activity and start the balance at zero" : "Restart Home Assistant after updating to enable reset"}</small
-            ></span
-          >
-          <ha-icon icon="mdi:delete-outline" aria-hidden="true"></ha-icon>
-        </button>
+        ${navigationRow({
+          label: "Price per cup",
+          secondary: `${this.currency(this.pool.price)} · shared by everyone`,
+          icon: ICONS.price,
+          className: "settings-option price-option",
+          hasPopup: false,
+          disabled: blocked,
+          onClick: () => this.open("price"),
+        })}${navigationRow({
+          label: "Adjust balance",
+          secondary: "Correct the total with an audit trail",
+          icon: ICONS.adjust,
+          className: "settings-option balance-option",
+          hasPopup: false,
+          disabled: blocked,
+          onClick: () => this.open("balance"),
+        })}${navigationRow({
+          label: "Reset ledger",
+          secondary: this.supportsReset
+            ? "Delete activity and start the balance at zero"
+            : "Restart Home Assistant after updating to enable reset",
+          icon: "mdi:delete-outline",
+          tone: "error",
+          className: "settings-option reset-option",
+          hasPopup: false,
+          disabled: blocked || !this.supportsReset,
+          onClick: () => this.openReset(),
+        })}
       </div>
       <p class="hint">
         Your balance and history are saved in Home Assistant, including after
@@ -1016,7 +1028,8 @@ export class CoffeeTrackerCard extends LitElement {
                   }${this.feedback ? notice({ message: this.feedback, tone: "success" }) : nothing}
                   <h2 class="history-heading">
                     <button
-                      class="history-head"
+                      type="button"
+                      class="family-row family-surface"
                       data-action="activity"
                       aria-expanded=${this.activityExpanded}
                       aria-controls="coffee-activity"
@@ -1025,12 +1038,19 @@ export class CoffeeTrackerCard extends LitElement {
                         this.undoConfirm = false;
                       }}
                     >
-                      <span>Activity</span>
-                      <span class="count"
-                        >${pool.count}
-                        ${pool.count === 1 ? "coffee" : "coffees"} enjoyed</span
+                      <span class="family-row-disc" data-tone="neutral"
+                        >${icon("history")}</span
+                      >
+                      <span class="family-control-copy"
+                        ><strong>Activity</strong>
+                        <small
+                          >${pool.count}
+                          ${pool.count === 1 ? "coffee" : "coffees"}
+                          enjoyed</small
+                        ></span
                       >
                       <ha-icon
+                        class="family-row-next"
                         icon=${this.activityExpanded ? "mdi:chevron-up" : "mdi:chevron-down"}
                         aria-hidden="true"
                       ></ha-icon>
@@ -1087,7 +1107,7 @@ export class CoffeeTrackerCard extends LitElement {
                                       ${icon("undo")} Undo last action
                                     </button>`
                                   : html`<span></span>`
-                              }${this.hasMore ? html`<button class="family-action quiet" data-action="more" aria-busy=${this.historyLoading ? "true" : "false"} ?disabled=${this.historyLoading || !this.online} @click=${() => this.loadHistory(true)}>${this.historyLoading ? html`${pendingIndicator()}Loading…` : html`Older activity ${icon("arrow")}`}</button>` : nothing}
+                              }${this.hasMore ? html`<button class="family-action quiet" data-action="more" aria-busy=${this.historyLoading ? "true" : "false"} ?disabled=${this.historyLoading || !this.online} @click=${() => this.loadHistory(true)}>${this.historyLoading ? html`${pendingIndicator()}Loading…` : html`${icon("expand")} Older activity`}</button>` : nothing}
                             </div> `
                         : nothing
                     }

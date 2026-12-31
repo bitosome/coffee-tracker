@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 — 2026-12-31
+
+- **Activity is a tile like all others.** It was bare text under the balance. Now it is a full-width row with its icon on the left, the number of coffees under the name and an arrow at the end. It opens the same history.
+- Every row in Settings has its icon on the left: a tag for the price, a pencil for the balance and a red bin for Reset ledger. The bin was on the right.
+- The history entries line up with the Activity row and their text is larger. A price change shows the tag instead of a cog, and Older activity has its icon on the left.
+- Reset ledger shows the balance and the number of coffees as two tiles. The amount, reason and price fields look like the fields of the other cards.
+- The cup in the header is as large as the room icons in Space Hub.
+- Balance, services, confirmations and configuration are unchanged.
+- Uses `@bitosome/ha-card-ui` 2.0.0.
+
 ## 0.5.1 — 2026-12-30
 
 - Tests: pin `habluetooth` to the version Home Assistant 2026.10 uses. The 0.5.0 tag has no release, because its checks stopped on a newer one.

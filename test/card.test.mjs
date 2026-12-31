@@ -503,12 +503,12 @@ test("header uses a bounded canonical settings icon and omits the shared-pool su
 
 async function openReset(card) {
   await click(card, "settings");
-  await click(card, "reset");
+  await press(card, ".reset-option");
 }
 
 test("reset is only available in Settings and opens a descriptive modal without mutation", async () => {
   const { card, pool } = await fixture();
-  assert.equal(q(card, '[data-action="reset"]'), null);
+  assert.equal(q(card, ".reset-option"), null);
   await openReset(card);
   const dialog = q(card, "dialog");
   assert.equal(dialog.open, true);
@@ -536,7 +536,7 @@ test("Cancel and Escape close the reset modal without changing the ledger", asyn
   assert.equal(q(card, ".reset-dialog"), null);
   assert.ok(q(card, ".settings-dialog"));
   assert.equal(card.shadowRoot.activeElement, q(card, "[data-family-heading]"));
-  await click(card, "reset");
+  await press(card, ".reset-option");
   const escape = new Event("cancel", { cancelable: true });
   q(card, "dialog").dispatchEvent(escape);
   await settle(card);
@@ -738,9 +738,9 @@ test("old integration versions explain the required update without sending a mis
   card.hass = { ...pool.hass(), states: { [entity]: old } };
   await settle(card);
   await click(card, "settings");
-  assert.equal(q(card, '[data-action="reset"]').disabled, true);
+  assert.equal(q(card, ".reset-option").disabled, true);
   assert.match(content(card), /Restart Home Assistant after updating/);
-  await click(card, "reset");
+  await press(card, ".reset-option");
   assert.equal(q(card, ".reset-dialog"), null);
   assert.ok(q(card, ".settings-dialog"));
   assert.equal(mutations(pool).length, 0);
@@ -1208,4 +1208,93 @@ test("card styles use family status aliases, surfaces and readable metadata size
   assert.ok(q(card, ".hero").classList.contains("family-surface"));
   assert.ok(q(card, '[data-action="price"]').classList.contains("family-chip"));
   assert.ok(q(card, '[data-action="add"]').classList.contains("family-action"));
+});
+
+const discIcon = (row) => {
+  const disc = row.firstElementChild;
+  assert.ok(disc.classList.contains("family-row-disc"), "the disc comes first");
+  return disc.querySelector("ha-icon").icon;
+};
+
+test("Activity is a full-width tile: disc on the left, its count under the name, chevron at the end", async () => {
+  const { card } = await fixture();
+  const toggle = q(card, '[data-action="activity"]');
+  assert.ok(toggle.classList.contains("family-row"));
+  assert.ok(toggle.classList.contains("family-surface"));
+  assert.equal(discIcon(toggle), "mdi:history");
+  const copy = toggle.querySelector(".family-control-copy");
+  assert.equal(copy.querySelector("strong").textContent, "Activity");
+  assert.match(
+    copy.querySelector("small").textContent.replace(/\s+/g, " "),
+    /^7 coffees enjoyed$/,
+  );
+  const chevron = toggle.lastElementChild;
+  assert.ok(chevron.classList.contains("family-row-next"));
+  assert.equal(chevron.getAttribute("icon"), "mdi:chevron-down");
+  assert.equal(toggle.querySelectorAll("ha-icon").length, 2);
+  assert.equal(toggle.parentElement.tagName, "H2");
+  await click(card, "activity");
+  assert.equal(chevron.getAttribute("icon"), "mdi:chevron-up");
+});
+
+test("every activity entry has its disc on the left, and money added is green", async () => {
+  const { card } = await fixture();
+  await click(card, "activity");
+  await click(card, "more");
+  const entries = [...card.shadowRoot.querySelectorAll(".entry")];
+  assert.equal(entries.length, 9);
+  const icons = entries.map(discIcon);
+  assert.ok(icons.includes("mdi:coffee-outline"));
+  const added = entries.find((entry) => /Money added/.test(entry.textContent));
+  assert.equal(discIcon(added), "mdi:plus");
+  assert.equal(added.firstElementChild.dataset.tone, "success");
+  assert.equal(entries[0].firstElementChild.dataset.tone, "neutral");
+});
+
+test("every row in Settings has its disc on the left and a chevron to its page", async () => {
+  const { card } = await fixture();
+  await click(card, "settings");
+  const rows = [...card.shadowRoot.querySelectorAll(".settings-option")];
+  assert.deepEqual(rows.map(discIcon), [
+    "mdi:tag-outline",
+    "mdi:pencil-outline",
+    "mdi:delete-outline",
+  ]);
+  for (const row of rows) {
+    assert.ok(row.classList.contains("family-surface"));
+    assert.equal(row.lastElementChild.icon, "mdi:chevron-right");
+    // The page opens in the same dialog.
+    assert.equal(row.hasAttribute("aria-haspopup"), false);
+  }
+  assert.equal(rows[2].firstElementChild.dataset.tone, "error");
+});
+
+test("the reset summary shows its two readings as tiles of one grid", async () => {
+  const { card } = await fixture();
+  await openReset(card);
+  const grid = q(card, ".reset-summary.family-tile-grid");
+  assert.equal(grid.children.length, 2);
+  assert.deepEqual(
+    [...grid.children].map((tile) => [
+      tile.querySelector(".family-device-disc ha-icon").icon,
+      tile.querySelector(".family-device-name").textContent,
+      tile.querySelector(".family-device-value").textContent,
+    ]),
+    [
+      ["mdi:wallet-outline", "Current balance", "€24.50"],
+      ["mdi:coffee-outline", "Coffees recorded", "7"],
+    ],
+  );
+});
+
+test("the card draws no tile, row, disc or field of its own", async () => {
+  const own = customElements
+    .get("coffee-tracker-card")
+    .styles.flat(Infinity)
+    .map((style) => style.cssText)
+    .find((css) => css.includes(".purchase"));
+  assert.doesNotMatch(
+    own,
+    /\.history-head\b|\.settings-option\b|\.entry-icon|\.field\b|--disc-rest|border-radius:\s*\d/,
+  );
 });
