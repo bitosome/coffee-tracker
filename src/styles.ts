@@ -65,13 +65,8 @@ export const styles = css`
     );
     white-space: nowrap;
   }
-  /* The tone alone is just too faint for small text on a light tile. */
   .allowance.owed {
-    color: color-mix(
-      in srgb,
-      var(--family-warning-text) 85%,
-      var(--primary-text-color)
-    );
+    color: var(--family-warning-text);
   }
   .cup-side {
     display: grid;
