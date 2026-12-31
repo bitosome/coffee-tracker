@@ -10,6 +10,7 @@ import {
   controlStyles,
   fieldStyles,
   tileStyles,
+  GLOW_COLORS,
   actionPill,
   asyncState,
   formatHassCurrency,
@@ -359,7 +360,7 @@ export class CoffeeTrackerCard extends LitElement {
     );
     // A long balance gets the whole row, so it stays in one piece.
     return html`
-      <p id="reset-description" class="message">
+      <p id="reset-description" class="family-message">
         Delete all activity in <strong>${title}</strong> and reset its balance
         and coffee count to zero. This affects everyone using this pool and
         cannot be undone.
@@ -827,7 +828,7 @@ export class CoffeeTrackerCard extends LitElement {
                 route === "settings"
                   ? this.settingsContent()
                   : route === "undo"
-                    ? html`<p class="message">
+                    ? html`<p class="family-message">
                         Undo “${this.undoSnapshot?.label}”? A reversal will be
                         added to the history.
                       </p>`
@@ -925,18 +926,23 @@ export class CoffeeTrackerCard extends LitElement {
         : nothing
     }`;
   }
+  private disconnectedNotice() {
+    return notice({
+      tone: "warning",
+      title: "Home Assistant is disconnected",
+      message: "You can record a coffee again once it is back.",
+    });
+  }
   protected render() {
     if (!this.config) return nothing;
     const pool = this.pool;
     const blocked = this.pending || !!this.failed || !this.online;
-    const glow = buildGlow(
-      {
-        weak: "color-mix(in srgb,var(--primary-color) 10%,transparent)",
-        strong: "color-mix(in srgb,var(--primary-color) 16%,transparent)",
-      },
-      "static",
-      !!pool,
-    );
+    const disconnected = this.hass?.connected === false;
+    // The tile and the header light up for a coffee that is being recorded or celebrated, and for nothing else.
+    const lit =
+      this.online &&
+      (this.celebrating ||
+        (this.pending && this.pendingAction === "buy_coffee"));
     const balance = pool ? this.currency(pool.balance) : "";
     const cups = pool ? Math.floor(Math.max(0, pool.balance) / pool.price) : 0;
     const title =
@@ -949,7 +955,9 @@ export class CoffeeTrackerCard extends LitElement {
       ><div class="container">
         <div class="root">
           <header class="family-header">
-            <div class="brand family-brand">${icon("coffee")}</div>
+            <div class="brand family-brand ${lit ? "on" : ""}">
+              ${icon("coffee")}
+            </div>
             <div class="family-identity">
               <h1 class="family-title">${title}</h1>
             </div>
@@ -966,34 +974,37 @@ export class CoffeeTrackerCard extends LitElement {
           </header>
           ${
             !pool
-              ? this.hass?.states[this.config.entity]
-                ? notice({
-                    tone: "unavailable",
-                    message:
-                      "The coffee pool is unavailable. Controls will return when the integration reconnects.",
-                  })
-                : notice({
-                    message:
-                      "Select a Coffee Tracker balance sensor in the card settings.",
-                  })
+              ? disconnected
+                ? this.disconnectedNotice()
+                : this.hass?.states[this.config.entity]
+                  ? notice({
+                      tone: "unavailable",
+                      message:
+                        "The coffee pool is unavailable. Controls will return when the integration reconnects.",
+                    })
+                  : notice({
+                      message:
+                        "Select a Coffee Tracker balance sensor in the card settings.",
+                    })
               : html`<div class="family-tile-wrap">
-                    ${tileGlow(glow)}
+                    ${tileGlow(buildGlow(GLOW_COLORS.active, "static", lit))}
                     <section
-                      class="family-surface hero"
+                      class="family-surface hero ${lit ? "on" : ""}"
                       aria-label="Coffee pool balance"
                     >
                       <div class="hero-top">
                         <div
-                          class="balance-copy"
+                          class="family-main-reading"
                           style=${`--balance-chars:${balance.length}`}
                         >
-                          <span class="balance-label">Available balance</span>
-                          <strong
-                            class="balance ${pool.balance < 0 ? "negative" : ""}"
-                            data-balance
+                          <span class="family-main-label"
+                            >Available balance</span
+                          >
+                          <strong class="family-main-value" data-balance
                             >${amountParts(balance).map((part) => html`<span>${part}</span>`)}</strong
                           >
-                          <span class="allowance"
+                          <span
+                            class="allowance ${pool.balance < 0 ? "owed" : ""}"
                             >${pool.balance < 0 ? "Add money to settle the balance" : html`Enough for <strong>${cups}</strong> ${cups === 1 ? "coffee" : "coffees"}`}</span
                           >
                         </div>
@@ -1052,7 +1063,7 @@ export class CoffeeTrackerCard extends LitElement {
                       </div>
                     </section>
                   </div>
-                  ${this.pending && this.pendingAction === "reset_ledger" && !this.resetOpen ? notice({ message: "Resetting ledger… Waiting for Home Assistant to confirm." }) : nothing}${!this.online ? notice({ tone: "unavailable", message: "Home Assistant is disconnected. Reconnect to record a coffee." }) : nothing}${pool.balance < pool.price && pool.balance >= 0 ? notice({ tone: "warning", message: "Time for a top-up. You can still record a coffee; the balance will go below zero." }) : nothing}${
+                  ${this.pending && this.pendingAction === "reset_ledger" && !this.resetOpen ? notice({ message: "Resetting ledger… Waiting for Home Assistant to confirm." }) : nothing}${disconnected ? this.disconnectedNotice() : nothing}${pool.balance < pool.price && pool.balance >= 0 ? notice({ tone: "warning", message: "Time for a top-up. You can still record a coffee; the balance will go below zero." }) : nothing}${
                     this.error && !this.resetOpen
                       ? notice({
                           tone: "error",
@@ -1101,7 +1112,7 @@ export class CoffeeTrackerCard extends LitElement {
                         })
                       : nothing
                   }${this.feedback ? notice({ message: this.feedback, tone: "success" }) : nothing}
-                  <section class="family-surface activity">
+                  <section class="family-disclosure family-surface activity">
                     <h2>
                       <button
                         type="button"
@@ -1124,7 +1135,11 @@ export class CoffeeTrackerCard extends LitElement {
                         ></ha-icon>
                       </button>
                     </h2>
-                    <div id="coffee-activity" ?hidden=${!this.activityExpanded}>
+                    <div
+                      id="coffee-activity"
+                      class="family-disclosure-content"
+                      ?hidden=${!this.activityExpanded}
+                    >
                       ${this.activityExpanded ? this.activityContent(pool, blocked) : nothing}
                     </div>
                   </section>`

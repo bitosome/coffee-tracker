@@ -3,6 +3,9 @@
 ## 0.6.0 — 2026-12-31
 
 - **The balance tile is about 90px lower and reads like the main tile of the other cards:** "Available balance" directly above the amount, "Enough for 16 coffees" under it. The cup is on the right with its price per cup below it. The price still opens the same form.
+- **The balance tile no longer glows all the time.** It lights up together with the cup in the header only while a coffee is being recorded and while it is celebrated, and never while Home Assistant is disconnected.
+- **A lost connection is a warning with a title,** "Home Assistant is disconnected", as in the NIBE card. A pool that is unavailable for another reason keeps its own text.
+- A negative balance has the normal text colour; "Add money to settle the balance" under it has the warning colour.
 - **A long balance stays in one piece.** `NOK 12,345.50` broke inside the number. Now it gets smaller until it fits, and in the narrowest case only the currency goes on its own line.
 - **Add money, Adjust balance and Price per cup have a Cancel button** beside the action, both the same width, as in Reset ledger. Cancel changes nothing and asks before it drops a changed draft.
 - **Activity is a tile like all others.** It was bare text under the balance. Now it is a full-width row with its icon on the left, the number of coffees under the name and an arrow at the end. The history opens inside the same tile.
@@ -11,7 +14,8 @@
 - The forms stand on a tile with their explanation under it. "The pool changed" is a notice with its button inside.
 - Reset ledger shows the balance and the number of coffees as two tiles. The amount, reason and price fields look like the fields of the other cards.
 - The cup in the header is as large as the room icons in Space Hub.
-- Balance, services, confirmations and configuration are unchanged.
+- The page for unsaved changes has its two buttons at the bottom, as every other confirmation.
+- Ledger, services, confirmations and configuration are unchanged.
 - Uses `@bitosome/ha-card-ui` 2.0.0.
 
 ## 0.5.1 — 2026-12-30

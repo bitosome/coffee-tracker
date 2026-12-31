@@ -88,7 +88,7 @@ The ledger lives in Home Assistant's `.storage` directory and survives normal re
 
 Currency is fixed when a pool is created, preventing old transactions from silently changing units. Supported currencies use two decimal places. Prices and amounts accept up to two decimal places. History is retrieved in pages rather than copied into every sensor state. It is kept independently from Home Assistant Recorder retention.
 
-The integration remains usable through native entities when no dashboard is open. The card only reports a purchase animation after a successful service response. Storage or connection errors remain visible, and a failed save does not publish a new balance.
+The integration remains usable through native entities when no dashboard is open. The card only reports a purchase animation after a successful service response. The balance tile and the cup in the header are lit while a coffee is being recorded and celebrated, and at no other time. Storage or connection errors remain visible, and a failed save does not publish a new balance.
 
 See [architecture and service API](docs/architecture.md) for details and [development](docs/development.md) for local checks.
 

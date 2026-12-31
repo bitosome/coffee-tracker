@@ -286,7 +286,66 @@ test("unavailable integration and disconnected transport cannot trigger purchase
   };
   await settle(card);
   assert.equal(q(card, '[data-action="buy"]'), null);
-  assert.match(content(card), /unavailable/);
+  // A pool that is unavailable by itself has its own words; a lost connection explains it better.
+  assert.match(content(card), /coffee pool is unavailable/);
+  assert.doesNotMatch(content(card), /disconnected/);
+  card.hass = { ...card.hass, connected: false };
+  await settle(card);
+  assert.match(content(card), /Home Assistant is disconnected/);
+  assert.doesNotMatch(content(card), /coffee pool is unavailable/);
+});
+test("the balance tile and the header light up only for a coffee being recorded or celebrated", async () => {
+  const lit = (card) =>
+    [
+      q(card, ".hero").classList.contains("on"),
+      q(card, ".family-brand").classList.contains("on"),
+      !!q(card, ".glow-under .glow-overlay"),
+      /box-shadow/.test(q(card, ".glow-under").getAttribute("style") || ""),
+    ].join();
+  const none = "false,false,false,false",
+    all = "true,true,true,true";
+  for (const options of [
+    {},
+    { balance: 75 },
+    { balance: -225 },
+    { hass: { connected: false } },
+  ]) {
+    const { card } = await fixture(options);
+    assert.equal(lit(card), none);
+    card.remove();
+  }
+  let resolve;
+  const { card, pool } = await fixture();
+  const original = card.hass.callService;
+  const hold = {
+    callService: (domain, name, data) =>
+      ["buy_coffee", "add_funds"].includes(name)
+        ? new Promise((done) => {
+            resolve = () => original(domain, name, data).then(done);
+          })
+        : original(domain, name, data),
+  };
+  card.hass = { ...card.hass, ...hold };
+  await click(card, "add");
+  await input(card, "5");
+  await submit(card);
+  assert.equal(lit(card), none, "money on its way is not a coffee");
+  resolve();
+  await until(card, () => /added to the pool/.test(content(card)));
+  assert.equal(lit(card), none);
+  card.hass = { ...pool.hass(), ...hold };
+  await click(card, "buy");
+  assert.equal(lit(card), all, "while the purchase is being sent");
+  card.hass = { ...card.hass, connected: false };
+  await settle(card);
+  assert.equal(lit(card), none, "never while disconnected");
+  card.hass = { ...card.hass, connected: true };
+  resolve();
+  await until(card, () => q(card, ".celebrate"));
+  assert.equal(lit(card), all, "while it is celebrated");
+  card.celebrating = false;
+  await settle(card);
+  assert.equal(lit(card), none);
 });
 test("unknown action outcome shows safe retry, no false success, and reuses request ID", async () => {
   const { card, pool } = await fixture({ failOnce: true });
@@ -994,12 +1053,18 @@ test("modal launchers expose dialog semantics while activity remains a disclosur
     assert.equal(button.getAttribute("aria-haspopup"), "dialog");
     assert.equal(button.hasAttribute("aria-expanded"), false);
   }
-  assert.equal(q(card, '[data-action="settings"] ha-icon').icon, "mdi:cog-outline");
+  assert.equal(
+    q(card, '[data-action="settings"] ha-icon').icon,
+    "mdi:cog-outline",
+  );
   const activity = q(card, '[data-action="activity"]');
   assert.equal(activity.getAttribute("aria-expanded"), "false");
   assert.equal(activity.hasAttribute("aria-haspopup"), false);
   await click(card, "activity");
-  assert.equal(q(card, '[data-action="undo"]').getAttribute("aria-haspopup"), "dialog");
+  assert.equal(
+    q(card, '[data-action="undo"]').getAttribute("aria-haspopup"),
+    "dialog",
+  );
   assert.equal(mutations(pool).length, 0);
 });
 
@@ -1138,7 +1203,16 @@ test("form dialogs submit from a primary footer action linked to the form", asyn
 
 test("card notices use shared tones with severity icons and quiet recovery", async () => {
   const offline = await fixture({ hass: { connected: false } });
-  assert.ok(q(offline.card, '.family-notice[data-tone="unavailable"]'));
+  const lost = q(offline.card, ".family-notice");
+  assert.equal(lost.dataset.tone, "warning");
+  assert.equal(
+    lost.querySelector(".family-notice-title").textContent,
+    "Home Assistant is disconnected",
+  );
+  assert.equal(
+    lost.querySelector(".family-notice-message").textContent,
+    "You can record a coffee again once it is back.",
+  );
   assert.equal(q(offline.card, ".notice"), null);
   offline.card.remove();
   const low = await fixture({ balance: 75 });
@@ -1146,7 +1220,9 @@ test("card notices use shared tones with severity icons and quiet recovery", asy
     q(low.card, '.family-notice[data-tone="warning"]').textContent,
     /top-up/,
   );
-  assert.ok(q(low.card, '.family-notice[data-tone="warning"] .family-notice-icon'));
+  assert.ok(
+    q(low.card, '.family-notice[data-tone="warning"] .family-notice-icon'),
+  );
   low.card.remove();
   const { card } = await fixture({ failOnce: true });
   await click(card, "buy");
@@ -1244,7 +1320,10 @@ test("card styles use family status aliases, surfaces and readable metadata size
     own,
     /--status-|--success-color|--warning-color|--error-color/,
   );
-  assert.doesNotMatch(own, /--coffee-(surface|tile|muted)|\.text-button|\.notice/);
+  assert.doesNotMatch(
+    own,
+    /--coffee-(surface|tile|muted)|\.text-button|\.notice/,
+  );
   assert.doesNotMatch(own, /font-size:\s*10px/);
   assert.match(own, /--family-success/);
   assert.match(own, /--family-error/);
@@ -1344,8 +1423,38 @@ test("the card draws no tile, row, disc or field of its own", async () => {
     .find((css) => css.includes(".purchase"));
   assert.doesNotMatch(
     own,
-    /\.history-head\b|\.settings-option\b|\.entry-icon|\.field\b|--disc-rest|border-radius:\s*\d/,
+    /\.history-head\b|\.settings-option\b|\.entry-icon|\.field\b|\.message\b|--disc-rest|border-radius:\s*\d/,
   );
+});
+
+test("both confirmations ask in the family's plain text, not on a tile", async () => {
+  const { card } = await fixture();
+  await openReset(card);
+  const reset = q(card, ".reset-dialog .family-message");
+  assert.match(reset.textContent, /cannot\s+be undone/);
+  assert.equal(reset.closest(".family-surface"), null);
+  assert.equal(
+    q(card, ".reset-dialog").getAttribute("aria-describedby"),
+    reset.id,
+  );
+  await click(card, "cancel-reset");
+  card.flow.forceClose();
+  await settle(card);
+  await click(card, "activity");
+  await click(card, "undo");
+  const undo = q(card, ".undo-dialog .family-message");
+  assert.match(undo.textContent, /reversal/);
+  assert.equal(undo.closest(".family-surface"), null);
+});
+
+test("a negative balance keeps the text colour; the words under it carry the warning", async () => {
+  const { card } = await fixture({ balance: -225 });
+  assert.equal(q(card, "[data-balance]").className, "family-main-value");
+  const owed = q(card, ".allowance.owed");
+  assert.equal(owed.textContent, "Add money to settle the balance");
+  card.remove();
+  const paid = await fixture();
+  assert.equal(q(paid.card, ".owed"), null);
 });
 
 test("the main tile reads label, amount, cups; the cup and its price stand on the right", async () => {
@@ -1368,7 +1477,10 @@ test("the main tile reads label, amount, cups; the cup and its price stand on th
     .styles.flat(Infinity)
     .map((style) => style.cssText)
     .find((css) => css.includes(".purchase"));
-  assert.match(own, /\.balance-label,[^}]*font-size:\s*12px;\s*font-weight:\s*400/);
+  // The label and the number are the family's; the number only gets smaller.
+  assert.ok(copy.classList.contains("family-main-reading"));
+  assert.ok(copy.children[0].classList.contains("family-main-label"));
+  assert.ok(copy.children[1].classList.contains("family-main-value"));
   assert.match(own, /\.hero\s*\{[^}]*padding:\s*var\(--tile-padding-large\)/);
 });
 
@@ -1380,7 +1492,7 @@ test("a long balance keeps its number in one piece and gets smaller", async () =
   const long = await fixture({ balance: 1234550, currency: "NOK" });
   assert.deepEqual(parts(long.card), ["NOK ", "12,345.50"]);
   assert.match(
-    q(long.card, ".balance-copy").getAttribute("style"),
+    q(long.card, ".hero .family-main-reading").getAttribute("style"),
     /--balance-chars:\s*13/,
   );
   await openReset(long.card);

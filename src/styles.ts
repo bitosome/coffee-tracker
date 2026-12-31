@@ -40,17 +40,13 @@ export const styles = css`
     align-items: center;
     gap: 12px;
   }
-  .balance-copy {
+  .hero .family-main-reading {
     container-type: inline-size;
-    display: grid;
     flex: 1;
-    min-width: 0;
   }
-  .balance-label,
   .allowance {
     color: var(--secondary-text-color);
     font-size: 12px;
-    font-weight: 400;
     line-height: 1.4;
   }
   .allowance strong {
@@ -59,7 +55,7 @@ export const styles = css`
   }
   /* A long amount gets smaller until it fits beside the cup, about 0.58em for a character. Below
      16px it wraps, only between the currency and the number. */
-  .balance {
+  .hero .family-main-value {
     display: flex;
     flex-wrap: wrap;
     font-size: clamp(
@@ -67,14 +63,15 @@ export const styles = css`
       calc(100cqi / (var(--balance-chars, 6) * 0.58)),
       38px
     );
-    line-height: 1.2;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
     white-space: nowrap;
   }
-  .negative {
-    color: var(--family-warning-text);
+  /* The tone alone is just too faint for small text on a light tile. */
+  .allowance.owed {
+    color: color-mix(
+      in srgb,
+      var(--family-warning-text) 85%,
+      var(--primary-text-color)
+    );
   }
   .cup-side {
     display: grid;
@@ -163,7 +160,6 @@ export const styles = css`
   #coffee-activity {
     display: grid;
     gap: var(--tile-gap);
-    padding: 0 12px 10px;
   }
   #coffee-activity[hidden] {
     display: none;
@@ -209,11 +205,6 @@ export const styles = css`
   .page {
     display: grid;
     gap: var(--tile-gap);
-  }
-  .message {
-    margin: 0;
-    font-size: 14px;
-    line-height: 1.5;
   }
   .presets {
     display: flex;
